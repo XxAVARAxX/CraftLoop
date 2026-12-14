@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { IconX, IconRefresh, IconPhoto, IconChevronLeft, IconCameraOff } from '@tabler/icons-react';
+import { IconX, IconRefresh, IconPhoto, IconChevronLeft, IconCameraOff, IconBolt, IconBoltOff, IconClock, IconAspectRatio } from '@tabler/icons-react';
 import { useMe, loginUrl } from '@/lib/client';
 import { toast } from '@/components/Toast';
 
@@ -43,6 +43,16 @@ export default function Upload() {
   const [caps, setCaps] = useState({ hw: null, ultraId: null, mainId: null, scanned: false });
   const [pinching, setPinching] = useState(false);
   const [debug, setDebug] = useState(null);
+  const [flash, setFlash] = useState(false);
+  const [timer, setTimer] = useState(0);
+  const [ratio, setRatio] = useState('9:16');
+  const [count, setCount] = useState(0);
+  const [white, setWhite] = useState(false);
+  const countRef = useRef(null);
+  const ratioRef = useRef('9:16');
+  const flashRef = useRef(false);
+  flashRef.current = flash;
+  ratioRef.current = ratio;
   const zoomRef = useRef(1);
   const digitalRef = useRef(1);
   const capsRef = useRef(caps);
@@ -76,13 +86,11 @@ export default function Upload() {
         const track = s.getVideoTracks()[0];
         let next = { ...capsRef.current };
         if (facing === 'environment' && !next.scanned) {
-          const devs = (await navigator.mediaDevices.enumerateDevices().catch(() => [])).filter(d => d.kind === 'videoinput' && d.label);
-          const back = devs.filter(d => !FRONT.test(d.label));
-          next.ultraId = (back.find(d => /ultra/i.test(d.label)) || back.find(d => ULTRA.test(d.label) && !MULTI.test(d.label)))?.deviceId || null;
-          next.mainId = back.find(d => !ULTRA.test(d.label) && !TELE.test(d.label) && !MULTI.test(d.label))?.deviceId || null;
-          next.scanned = devs.length > 0;
+          const best = await pickBackCamera(s);
+          next = { ...next, ...best, scanned: true };
           capsRef.current = next;
           const current = track.getSettings?.().deviceId;
+          if (cancelled) { s.getTracks().forEach(t => t.stop()); return; }
           if (lens === 'main' && next.mainId && current !== next.mainId) {
             s.getTracks().forEach(t => t.stop());
             setCaps(next);
@@ -93,6 +101,8 @@ export default function Upload() {
         setCamError('');
         if (videoRef.current) { videoRef.current.srcObject = s; videoRef.current.play().catch(() => {}); }
         const c = track.getCapabilities ? track.getCapabilities() : {};
+        next.torch = !!c.torch;
+        if (flashRef.current && c.torch) track.applyConstraints({ advanced: [{ torch: true }] }).catch(() => {});
         next.hw = lens === 'main' && c.zoom && c.zoom.max > c.zoom.min ? { min: c.zoom.min, max: c.zoom.max } : null;
         if (cancelled) return;
         capsRef.current = next;
@@ -119,6 +129,49 @@ export default function Upload() {
   }, [facing, media, lens]);
 
   useEffect(() => () => stop(), []);
+
+  // Finds the best back camera. iPhones expose a combined camera (triple / dual wide) whose
+  // zoom goes below 1: 0.5 = ultra wide, 1 = main, 2+ = telephoto, with automatic lens switching.
+  // Names are translated into the phone's language, so pick by capabilities, not by name.
+  async function pickBackCamera(openStream) {
+    const devs = (await navigator.mediaDevices.enumerateDevices().catch(() => [])).filter(d => d.kind === 'videoinput');
+    try {
+      const saved = JSON.parse(localStorage.getItem('cl-cam') || 'null');
+      if (saved && devs.some(d => d.deviceId === saved.mainId)) return saved;
+    } catch {}
+    const openTrack = openStream.getVideoTracks()[0];
+    const openId = openTrack.getSettings?.().deviceId;
+    const infos = [];
+    let released = false;
+    for (const d of devs) {
+      let c = null;
+      try { c = d.getCapabilities ? d.getCapabilities() : null; } catch {}
+      if (!c?.zoom) {
+        if (d.deviceId === openId) c = openTrack.getCapabilities?.() || {};
+        else {
+          if (!released) { openStream.getVideoTracks().forEach(t => t.stop()); released = true; }
+          try {
+            const t = await navigator.mediaDevices.getUserMedia({ video: { deviceId: { exact: d.deviceId } } });
+            c = t.getVideoTracks()[0].getCapabilities?.() || {};
+            t.getTracks().forEach(x => x.stop());
+          } catch { continue; }
+        }
+      }
+      infos.push({ d, c });
+    }
+    const isBack = i => i.c.facingMode?.length ? i.c.facingMode.includes('environment') : !FRONT.test(i.d.label);
+    const back = infos.filter(isBack);
+    const multi = back.filter(i => i.c.zoom && i.c.zoom.min < 1).sort((a, b) => b.c.zoom.max - a.c.zoom.max)[0];
+    let result;
+    if (multi) result = { mainId: multi.d.deviceId, ultraId: null };
+    else {
+      const ultra = back.find(i => /ultra/i.test(i.d.label)) || back.find(i => ULTRA.test(i.d.label) && !MULTI.test(i.d.label));
+      const main = back.find(i => !ULTRA.test(i.d.label) && !TELE.test(i.d.label) && !MULTI.test(i.d.label));
+      result = { mainId: main?.d.deviceId || null, ultraId: ultra?.d.deviceId || null };
+    }
+    try { if (result.mainId) localStorage.setItem('cl-cam', JSON.stringify(result)); } catch {}
+    return result;
+  }
 
   function stop() {
     streamRef.current?.getTracks().forEach(t => t.stop());
@@ -159,7 +212,7 @@ export default function Upload() {
       cancelAnimationFrame(zoomRaf.current);
       zoomRaf.current = requestAnimationFrame(() => {
         const t = streamRef.current?.getVideoTracks()[0];
-        t?.applyConstraints({ advanced: [{ zoom: z }] }).catch(() => {});
+        t?.applyConstraints({ advanced: [{ zoom: z }] }).catch(() => t.applyConstraints({ zoom: z }).catch(() => {}));
       });
     }
   }
@@ -169,10 +222,11 @@ export default function Upload() {
     const list = [];
     if (facing === 'environment' && (ultraId || (hw && hw.min < 1))) list.push(0.5);
     list.push(1);
-    const max = hw ? hw.max : 5;
-    if (max >= 2) list.push(2);
-    if (max >= 3) list.push(3);
-    if (max >= 5 && !(hw && max < 5)) list.push(5);
+    if (!hw) return [...list, 2, 3, 5];
+    // Telephoto steps by max zoom: 17 Pro (40x) → 4 and 8, 15/16 Pro (25x) → 5, 13/14 Pro (15x) → 3
+    const tele = facing !== 'environment' || hw.min >= 1 ? [] : hw.max >= 40 ? [4, 8] : hw.max >= 25 ? [5] : hw.max >= 15 ? [3] : [];
+    for (const z of [2, ...tele]) if (z <= hw.max) list.push(z);
+    if (!tele.length && hw.max >= 3 && hw.min >= 1) list.push(3);
     return list;
   }
 
@@ -222,16 +276,48 @@ export default function Upload() {
     else if (lens === 'ultra' && raw >= 1) pickZoom(Math.min(raw, 2));
   }
 
+  function cropRect(vw, vh) {
+    const [a, b] = ratioRef.current.split(':').map(Number);
+    const r = a / b;
+    let w = vw, h = vh;
+    if (vw / vh > r) w = vh * r; else h = vw / r;
+    const d = digitalRef.current;
+    w /= d; h /= d;
+    return { x: (vw - w) / 2, y: (vh - h) / 2, w, h };
+  }
+
   function takePhoto() {
     const v = videoRef.current;
     if (!v?.videoWidth) return;
-    const c = document.createElement('canvas');
-    c.width = v.videoWidth; c.height = v.videoHeight;
-    const ctx = c.getContext('2d');
-    if (facing === 'user') { ctx.translate(c.width, 0); ctx.scale(-1, 1); }
-    const d = digitalRef.current, sw = c.width / d, sh = c.height / d;
-    ctx.drawImage(v, (c.width - sw) / 2, (c.height - sh) / 2, sw, sh, 0, 0, c.width, c.height);
-    c.toBlob(b => gotMedia(b, 'image/jpeg'), 'image/jpeg', 0.9);
+    const shot = () => {
+      const r = cropRect(v.videoWidth, v.videoHeight);
+      const c = document.createElement('canvas');
+      c.width = Math.round(r.w); c.height = Math.round(r.h);
+      const ctx = c.getContext('2d');
+      if (facing === 'user') { ctx.translate(c.width, 0); ctx.scale(-1, 1); }
+      ctx.drawImage(v, r.x, r.y, r.w, r.h, 0, 0, c.width, c.height);
+      c.toBlob(b => gotMedia(b, 'image/jpeg'), 'image/jpeg', 0.9);
+    };
+    if (flash && (facing === 'user' || !caps.torch)) {
+      setWhite(true);
+      setTimeout(() => { shot(); setWhite(false); }, 250);
+    } else shot();
+  }
+
+  function flip() {
+    zoomRef.current = 1;
+    setLens('main');
+    setCaps(c => ({ ...c, hw: null }));
+    capsRef.current = { ...capsRef.current, hw: null };
+    setFacing(f => f === 'user' ? 'environment' : 'user');
+  }
+
+  async function toggleFlash() {
+    const on = !flash;
+    setFlash(on);
+    const t = streamRef.current?.getVideoTracks()[0];
+    if (caps.torch && t) t.applyConstraints({ advanced: [{ torch: on }] }).catch(() => {});
+    if (on && facing === 'environment' && !caps.torch) toast('This browser can’t use the flash light. Photos use a screen flash.');
   }
 
   function startRec() {
@@ -240,13 +326,15 @@ export default function Upload() {
     chunks.current = [];
     let src = streamRef.current;
     const v = videoRef.current;
-    if ((!capsRef.current.hw || lens === 'ultra') && v?.videoWidth && HTMLCanvasElement.prototype.captureStream) {
+    if ((!capsRef.current.hw || lens === 'ultra' || ratio !== '9:16') && v?.videoWidth && HTMLCanvasElement.prototype.captureStream) {
       const c = document.createElement('canvas');
-      c.width = v.videoWidth; c.height = v.videoHeight;
+      const r0 = cropRect(v.videoWidth, v.videoHeight);
+      const k = digitalRef.current;
+      c.width = Math.round(r0.w * k); c.height = Math.round(r0.h * k);
       const ctx = c.getContext('2d');
       const draw = () => {
-        const d = digitalRef.current, sw = c.width / d, sh = c.height / d;
-        ctx.drawImage(v, (c.width - sw) / 2, (c.height - sh) / 2, sw, sh, 0, 0, c.width, c.height);
+        const r = cropRect(v.videoWidth, v.videoHeight);
+        ctx.drawImage(v, r.x, r.y, r.w, r.h, 0, 0, c.width, c.height);
         drawRaf.current = requestAnimationFrame(draw);
       };
       draw();
@@ -276,10 +364,24 @@ export default function Upload() {
     setMedia({ blob, type, url: URL.createObjectURL(blob), kind: type.startsWith('video') ? 'video' : 'image' });
   }
 
-  function onShutter() {
+  function act() {
     if (mode === 'photo') return takePhoto();
     recording ? stopRec() : startRec();
   }
+
+  function onShutter() {
+    if (count) { clearInterval(countRef.current); setCount(0); return; }
+    if (!timer || recording) return act();
+    let n = timer;
+    setCount(n);
+    countRef.current = setInterval(() => {
+      n -= 1;
+      if (n <= 0) { clearInterval(countRef.current); setCount(0); act(); }
+      else setCount(n);
+    }, 1000);
+  }
+
+  useEffect(() => () => clearInterval(countRef.current), []);
 
   function onFile(e) {
     const f = e.target.files?.[0];
@@ -345,7 +447,25 @@ export default function Upload() {
     <div className="camera" onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd} onTouchCancel={onTouchEnd}>
       {camError
         ? <div className="cam-error"><IconCameraOff size={48} /><p>{camError}</p><button className="btn" onClick={() => fileRef.current.click()}>Open gallery</button></div>
-        : <video ref={videoRef} playsInline muted autoPlay />}
+        : <div className={`cam-frame r${ratio.replace(':', '-')}`}><video ref={videoRef} playsInline muted autoPlay /></div>}
+      {white && <div className="cam-white" />}
+      {count > 0 && <div className="cam-count">{count}</div>}
+      {!camError && !recording && (
+        <div className="cam-tools">
+          <button onClick={flip} aria-label="Flip camera">
+            <IconRefresh size={26} /><span>Flip</span>
+          </button>
+          <button onClick={toggleFlash} aria-label={flash ? 'Flash on' : 'Flash off'} className={flash ? 'on' : ''}>
+            {flash ? <IconBolt size={26} /> : <IconBoltOff size={26} />}<span>Flash</span>
+          </button>
+          <button onClick={() => setTimer(t => t === 0 ? 3 : t === 3 ? 10 : 0)} aria-label="Timer" className={timer ? 'on' : ''}>
+            <IconClock size={26} /><span>{timer ? timer + 's' : 'Timer'}</span>
+          </button>
+          <button onClick={() => setRatio(r => r === '9:16' ? '3:4' : r === '3:4' ? '1:1' : '9:16')} aria-label="Ratio">
+            <IconAspectRatio size={26} /><span>{ratio}</span>
+          </button>
+        </div>
+      )}
       {debug && (
         <pre className="cam-debug">{`using: ${debug.using}\nlens: ${debug.lens}  zoom range: ${debug.zoom}  now: ${debug.now}\nsize: ${debug.size}\nmain: ${debug.main}\nultra: ${debug.ultra}\ncameras:\n- ${debug.list.join('\n- ')}`}</pre>
       )}
@@ -354,9 +474,7 @@ export default function Upload() {
       <div className="cam-top">
         <button onClick={() => { stop(); router.back(); }} aria-label="Close"><IconX size={30} /></button>
         {recording && <span className="rec-time">{Math.floor(secs)}s / {MAX_SEC}s</span>}
-        <button onClick={() => { zoomRef.current = 1; setLens('main'); setCaps(c => ({ ...c, hw: null })); capsRef.current = { ...capsRef.current, hw: null }; setFacing(f => f === 'user' ? 'environment' : 'user'); }} aria-label="Flip camera" disabled={recording}>
-          <IconRefresh size={28} /><span>Flip</span>
-        </button>
+        <span style={{ width: 30 }} />
       </div>
 
       {recording && <div className="rec-bar"><span style={{ width: (secs / MAX_SEC) * 100 + '%' }} /></div>}
