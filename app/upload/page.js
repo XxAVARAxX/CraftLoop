@@ -6,6 +6,10 @@ import { useMe, loginUrl } from '@/lib/client';
 import { toast } from '@/components/Toast';
 
 const MAX_SEC = 60;
+const FRONT = /front|vorder|avant|frontal|anteriore|ön|أمام/i;
+const ULTRA = /ultra|weitwinkel|grand.?angle|gran.?angular/i;
+const TELE = /tele|zoom/i;
+const MULTI = /dual|triple|dreifach|double|doppel|tripla|doble|ثنائ|ثلاث/i;
 
 function label(z) { return z < 1 ? (Math.round(z * 10) / 10).toString().replace(/^0/, '') : (Math.round(z * 10) / 10).toString(); }
 
@@ -36,7 +40,7 @@ export default function Upload() {
   const [error, setError] = useState('');
   const [lens, setLens] = useState('main');
   const [zoom, setZoom] = useState(1);
-  const [caps, setCaps] = useState({ hw: null, ultraId: null });
+  const [caps, setCaps] = useState({ hw: null, ultraId: null, mainId: null, scanned: false });
   const [pinching, setPinching] = useState(false);
   const zoomRef = useRef(1);
   const digitalRef = useRef(1);
@@ -58,33 +62,43 @@ export default function Upload() {
       if (!navigator.mediaDevices?.getUserMedia) { setCamError('This browser can’t open the camera. Choose from your gallery instead.'); return; }
       try {
         let s;
-        const ultraId = capsRef.current.ultraId;
-        const video = lens === 'ultra' && ultraId
-          ? { deviceId: { exact: ultraId }, width: { ideal: 1080 }, height: { ideal: 1920 } }
-          : { facingMode: facing, width: { ideal: 1080 }, height: { ideal: 1920 } };
+        const { ultraId, mainId } = capsRef.current;
+        const size = { width: { ideal: 1080 }, height: { ideal: 1920 } };
+        const pickId = facing === 'environment' ? (lens === 'ultra' && ultraId ? ultraId : mainId) : null;
+        const video = pickId ? { deviceId: { exact: pickId }, ...size } : { facingMode: facing, ...size };
         try { s = await navigator.mediaDevices.getUserMedia({ video, audio: true }); }
         catch (e) {
           if (e.name === 'NotAllowedError') throw e;
           s = await navigator.mediaDevices.getUserMedia({ video, audio: false });
         }
         if (cancelled) { s.getTracks().forEach(t => t.stop()); return; }
+        const track = s.getVideoTracks()[0];
+        let next = { ...capsRef.current };
+        if (facing === 'environment' && !next.scanned) {
+          const devs = (await navigator.mediaDevices.enumerateDevices().catch(() => [])).filter(d => d.kind === 'videoinput' && d.label);
+          const back = devs.filter(d => !FRONT.test(d.label));
+          next.ultraId = (back.find(d => /ultra/i.test(d.label)) || back.find(d => ULTRA.test(d.label) && !MULTI.test(d.label)))?.deviceId || null;
+          next.mainId = back.find(d => !ULTRA.test(d.label) && !TELE.test(d.label) && !MULTI.test(d.label))?.deviceId || null;
+          next.scanned = devs.length > 0;
+          capsRef.current = next;
+          const current = track.getSettings?.().deviceId;
+          if (lens === 'main' && next.mainId && current !== next.mainId) {
+            s.getTracks().forEach(t => t.stop());
+            setCaps(next);
+            return start();
+          }
+        }
         streamRef.current = s;
         setCamError('');
         if (videoRef.current) { videoRef.current.srcObject = s; videoRef.current.play().catch(() => {}); }
-        const track = s.getVideoTracks()[0];
         const c = track.getCapabilities ? track.getCapabilities() : {};
-        const hw = lens === 'main' && c.zoom && c.zoom.max > c.zoom.min ? { min: c.zoom.min, max: c.zoom.max } : null;
-        let ultra = capsRef.current.ultraId;
-        if (facing === 'environment' && !ultra && !(hw && hw.min < 1)) {
-          const devs = await navigator.mediaDevices.enumerateDevices().catch(() => []);
-          ultra = devs.find(d => d.kind === 'videoinput' && /ultra/i.test(d.label) && !/front/i.test(d.label))?.deviceId || null;
-        }
+        next.hw = lens === 'main' && c.zoom && c.zoom.max > c.zoom.min ? { min: c.zoom.min, max: c.zoom.max } : null;
         if (cancelled) return;
-        const next = { hw, ultraId: facing === 'environment' ? ultra : null };
         capsRef.current = next;
         setCaps(next);
-        applyZoom(lens === 'ultra' ? 0.5 : Math.max(zoomRef.current, hw ? Math.min(hw.min, 1) : 1), true);
+        applyZoom(lens === 'ultra' ? 0.5 : Math.max(zoomRef.current, next.hw ? Math.min(next.hw.min, 1) : 1), true);
       } catch (e) {
+        console.error('camera', e);
         setCamError(e.name === 'NotAllowedError'
           ? 'Camera access is blocked. Allow it in your browser settings, or choose from your gallery.'
           : 'No camera found. Choose from your gallery instead.');
@@ -327,7 +341,7 @@ export default function Upload() {
       <div className="cam-top">
         <button onClick={() => { stop(); router.back(); }} aria-label="Close"><IconX size={30} /></button>
         {recording && <span className="rec-time">{Math.floor(secs)}s / {MAX_SEC}s</span>}
-        <button onClick={() => { zoomRef.current = 1; setLens('main'); setCaps({ hw: null, ultraId: null }); capsRef.current = { hw: null, ultraId: null }; setFacing(f => f === 'user' ? 'environment' : 'user'); }} aria-label="Flip camera" disabled={recording}>
+        <button onClick={() => { zoomRef.current = 1; setLens('main'); setCaps(c => ({ ...c, hw: null })); capsRef.current = { ...capsRef.current, hw: null }; setFacing(f => f === 'user' ? 'environment' : 'user'); }} aria-label="Flip camera" disabled={recording}>
           <IconRefresh size={28} /><span>Flip</span>
         </button>
       </div>
