@@ -117,6 +117,7 @@ export default function Upload() {
           });
         }
         applyZoom(lens === 'ultra' ? 0.5 : Math.max(zoomRef.current, next.hw ? Math.min(next.hw.min, 1) : 1), true);
+        logCam('start', { lens, facing });
       } catch (e) {
         console.error('camera', e);
         setCamError(e.name === 'NotAllowedError'
@@ -130,14 +131,27 @@ export default function Upload() {
 
   useEffect(() => () => stop(), []);
 
+  function logCam(event, extra = {}) {
+    try {
+      const t = streamRef.current?.getVideoTracks()[0];
+      const st = t?.getSettings?.() || {};
+      const c = t?.getCapabilities?.() || {};
+      fetch('/api/camlog', { method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true, body: JSON.stringify({
+        event, ...extra, using: t?.label, deviceId: st.deviceId, zoomNow: st.zoom, zoomRange: c.zoom, size: [st.width, st.height],
+        caps: capsRef.current, cams: window.__camInfo, ua: navigator.userAgent,
+      }) }).catch(() => {});
+    } catch {}
+  }
+
   // Finds the best back camera. iPhones expose a combined camera (triple / dual wide) whose
   // zoom goes below 1: 0.5 = ultra wide, 1 = main, 2+ = telephoto, with automatic lens switching.
   // Names are translated into the phone's language, so pick by capabilities, not by name.
   async function pickBackCamera(openStream) {
     const devs = (await navigator.mediaDevices.enumerateDevices().catch(() => [])).filter(d => d.kind === 'videoinput');
     try {
-      if (location.search.includes('debug')) localStorage.removeItem('cl-cam');
-      const saved = JSON.parse(localStorage.getItem('cl-cam') || 'null');
+      if (location.search.includes('debug')) localStorage.removeItem('cl-cam2');
+      const saved = JSON.parse(localStorage.getItem('cl-cam2') || 'null');
+      window.__camInfo = devs.map(d => d.label);
       if (saved && devs.some(d => d.deviceId === saved.mainId)) return saved;
     } catch {}
     const openTrack = openStream.getVideoTracks()[0];
@@ -170,7 +184,7 @@ export default function Upload() {
       const main = back.find(i => !ULTRA.test(i.d.label) && !TELE.test(i.d.label) && !MULTI.test(i.d.label));
       result = { mainId: main?.d.deviceId || null, ultraId: ultra?.d.deviceId || null };
     }
-    try { if (result.mainId) localStorage.setItem('cl-cam', JSON.stringify(result)); } catch {}
+    try { if (result.mainId) localStorage.setItem('cl-cam2', JSON.stringify(result)); } catch {}
     window.__camInfo = infos.map(i => `${i.d.label || '?'} | ${i.c.facingMode?.join('/') || '-'} | zoom ${i.c.zoom ? i.c.zoom.min + '–' + i.c.zoom.max : 'none'} | ${i.c.width?.max || '?'}x${i.c.height?.max || '?'}${i.d.getCapabilities ? '' : ' (probed)'}`);
     return result;
   }
@@ -214,7 +228,11 @@ export default function Upload() {
       cancelAnimationFrame(zoomRaf.current);
       zoomRaf.current = requestAnimationFrame(() => {
         const t = streamRef.current?.getVideoTracks()[0];
-        t?.applyConstraints({ advanced: [{ zoom: z }] }).catch(() => t.applyConstraints({ zoom: z }).catch(() => {}));
+        if (!t) return;
+        t.applyConstraints({ zoom: z })
+          .catch(() => t.applyConstraints({ advanced: [{ zoom: z }] }))
+          .catch(() => {})
+          .finally(() => logCam('zoom', { asked: z, got: t.getSettings?.().zoom }));
       });
     }
   }
