@@ -7,7 +7,7 @@ export default function Privacy() {
     <Legal title="Privacy Policy">
       <p>This policy explains what data CraftLoop collects and why. We follow the EU General Data Protection Regulation (GDPR).</p>
       <h2>Who is responsible</h2>
-      <p className="note">CraftLoop, Aachen, Germany. Full contact details will be added here and under Contact us in Settings.</p>
+      <p className="note">Ryadh Ben Amor (CraftLoop), Aachen, Germany<br />Email: <a href="mailto:ryadh.benamor@gmail.com">ryadh.benamor@gmail.com</a><br />Phone: <a href="tel:+4917624609121">+49 176 24609121</a></p>
       <h2>What we collect</h2>
       <ul>
         <li><b>Account:</b> email, username, name, password (stored only as a secure hash), bio and profile photo.</li>

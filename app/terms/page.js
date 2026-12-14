@@ -19,7 +19,7 @@ export default function Terms() {
       <h2>The service</h2>
       <p>CraftLoop is offered as it is. We work to keep it running and safe but can’t promise it will always be available or free of errors. We may change features or these terms; if the changes are important, we’ll tell you in the app.</p>
       <h2>Contact</h2>
-      <p>Questions or complaints: see Contact us in Settings.</p>
+      <p>Ryadh Ben Amor (CraftLoop), Aachen, Germany. Email <a href="mailto:ryadh.benamor@gmail.com">ryadh.benamor@gmail.com</a>, phone <a href="tel:+4917624609121">+49 176 24609121</a>.</p>
     </Legal>
   );
 }

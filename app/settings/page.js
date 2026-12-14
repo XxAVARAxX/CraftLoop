@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { IconChevronLeft, IconCamera, IconDeviceMobile, IconMoon, IconSun, IconLogout, IconMail, IconBrandInstagram, IconWorld, IconBan, IconFileText, IconLock, IconUsers, IconShieldCheck, IconChevronRight } from '@tabler/icons-react';
+import { IconChevronLeft, IconCamera, IconDeviceMobile, IconMoon, IconSun, IconLogout, IconMail, IconPhone, IconBrandInstagram, IconWorld, IconBan, IconFileText, IconLock, IconUsers, IconShieldCheck, IconChevronRight } from '@tabler/icons-react';
 import Link from 'next/link';
 import Avatar from '@/components/Avatar';
 import Sheet from '@/components/Sheet';
@@ -125,7 +125,9 @@ export default function Settings() {
 
       <section className="card">
         <h2 className="section-title">Contact us</h2>
-        {[[IconMail, 'Email'], [IconBrandInstagram, 'Instagram'], [IconWorld, 'Website']].map(([I, l]) => (
+        <a className="contact-row" href="mailto:ryadh.benamor@gmail.com"><IconMail size={22} /><div><b>Email</b><span className="muted small">ryadh.benamor@gmail.com</span></div></a>
+        <a className="contact-row" href="tel:+4917624609121"><IconPhone size={22} /><div><b>Phone</b><span className="muted small">+49 176 24609121</span></div></a>
+        {[[IconBrandInstagram, 'Instagram'], [IconWorld, 'Website']].map(([I, l]) => (
           <div key={l} className="contact-row"><I size={22} /><div><b>{l}</b><span className="muted small">Coming soon</span></div></div>
         ))}
       </section>

@@ -7,7 +7,8 @@
 - **Age rating:** 16+ on Google Play / 17+ on the App Store (user-generated content, unrestricted web content: no)
 - **Price:** Free, no in-app purchases, no ads
 - **Privacy policy URL:** https://craftloop-mqcv.onrender.com/privacy
-- **Support URL:** https://craftloop-mqcv.onrender.com/guidelines (replace with a contact page once contact details are added)
+- **Support URL:** https://craftloop-mqcv.onrender.com/terms (contact details at the bottom)
+- **Support email:** ryadh.benamor@gmail.com
 
 ## Short description (Google Play, 80 chars)
 Share your crafts and art in short videos. Watch, like and follow makers.
