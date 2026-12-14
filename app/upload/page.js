@@ -113,7 +113,7 @@ export default function Upload() {
           setDebug({
             using: track.label, lens, zoom: c.zoom ? `${c.zoom.min}–${c.zoom.max}` : 'none', now: st.zoom ?? '-',
             size: `${st.width}x${st.height}`, main: all.find(d => d.deviceId === next.mainId)?.label || '-',
-            ultra: all.find(d => d.deviceId === next.ultraId)?.label || '-', list: all.map(d => d.label || '(no name)'),
+            ultra: all.find(d => d.deviceId === next.ultraId)?.label || '-', list: window.__camInfo || all.map(d => d.label || '(no name)'),
           });
         }
         applyZoom(lens === 'ultra' ? 0.5 : Math.max(zoomRef.current, next.hw ? Math.min(next.hw.min, 1) : 1), true);
@@ -136,6 +136,7 @@ export default function Upload() {
   async function pickBackCamera(openStream) {
     const devs = (await navigator.mediaDevices.enumerateDevices().catch(() => [])).filter(d => d.kind === 'videoinput');
     try {
+      if (location.search.includes('debug')) localStorage.removeItem('cl-cam');
       const saved = JSON.parse(localStorage.getItem('cl-cam') || 'null');
       if (saved && devs.some(d => d.deviceId === saved.mainId)) return saved;
     } catch {}
@@ -170,6 +171,7 @@ export default function Upload() {
       result = { mainId: main?.d.deviceId || null, ultraId: ultra?.d.deviceId || null };
     }
     try { if (result.mainId) localStorage.setItem('cl-cam', JSON.stringify(result)); } catch {}
+    window.__camInfo = infos.map(i => `${i.d.label || '?'} | ${i.c.facingMode?.join('/') || '-'} | zoom ${i.c.zoom ? i.c.zoom.min + '–' + i.c.zoom.max : 'none'} | ${i.c.width?.max || '?'}x${i.c.height?.max || '?'}${i.d.getCapabilities ? '' : ' (probed)'}`);
     return result;
   }
 
