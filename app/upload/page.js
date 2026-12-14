@@ -58,6 +58,7 @@ export default function Upload() {
   const capsRef = useRef(caps);
   const lensRef = useRef('main');
   const pinch = useRef(null);
+  const swapRef = useRef(false);
   const zoomRaf = useRef(0);
   const drawRaf = useRef(0);
   capsRef.current = caps;
@@ -74,7 +75,7 @@ export default function Upload() {
       try {
         let s;
         const { ultraId, mainId } = capsRef.current;
-        const size = { width: { ideal: 1080 }, height: { ideal: 1920 } };
+        const size = swapRef.current ? { width: { ideal: 1440 }, height: { ideal: 1920 } } : { width: { ideal: 1920 }, height: { ideal: 1440 } }; // full 4:3 sensor
         const pickId = facing === 'environment' ? (lens === 'ultra' && ultraId ? ultraId : mainId) : null;
         const video = pickId ? { deviceId: { exact: pickId }, ...size } : { facingMode: facing, ...size };
         try { s = await navigator.mediaDevices.getUserMedia({ video, audio: true }); }
@@ -99,7 +100,19 @@ export default function Upload() {
         }
         streamRef.current = s;
         setCamError('');
-        if (videoRef.current) { videoRef.current.srcObject = s; videoRef.current.play().catch(() => {}); }
+        if (videoRef.current) {
+          const v = videoRef.current;
+          v.srcObject = s;
+          v.play().catch(() => {});
+          await new Promise(r => { if (v.videoWidth) r(); else { v.onloadedmetadata = r; setTimeout(r, 1500); } });
+          // Picture came sideways-shaped (wide) on an upright phone: ask for the other orientation once
+          if (!swapRef.current && v.videoWidth > v.videoHeight && innerHeight > innerWidth) {
+            swapRef.current = true;
+            logCam('swap', { before: [v.videoWidth, v.videoHeight] });
+            s.getTracks().forEach(t => t.stop());
+            return start();
+          }
+        }
         const c = track.getCapabilities ? track.getCapabilities() : {};
         next.torch = !!c.torch;
         if (flashRef.current && c.torch) track.applyConstraints({ advanced: [{ torch: true }] }).catch(() => {});
@@ -137,7 +150,7 @@ export default function Upload() {
       const st = t?.getSettings?.() || {};
       const c = t?.getCapabilities?.() || {};
       fetch('/api/camlog', { method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true, body: JSON.stringify({
-        event, ...extra, using: t?.label, deviceId: st.deviceId, zoomNow: st.zoom, zoomRange: c.zoom, size: [st.width, st.height],
+        event, ...extra, using: t?.label, video: [videoRef.current?.videoWidth, videoRef.current?.videoHeight], screen: [innerWidth, innerHeight], deviceId: st.deviceId, zoomNow: st.zoom, zoomRange: c.zoom, size: [st.width, st.height],
         caps: capsRef.current, cams: window.__camInfo, ua: navigator.userAgent,
       }) }).catch(() => {});
     } catch {}
@@ -243,8 +256,8 @@ export default function Upload() {
     if (facing === 'environment' && (ultraId || (hw && hw.min < 1))) list.push(0.5);
     list.push(1);
     if (!hw) return [...list, 2, 3, 5];
-    // Telephoto steps by max zoom: 17 Pro (40x) → 4 and 8, 15/16 Pro (25x) → 5, 13/14 Pro (15x) → 3
-    const tele = facing !== 'environment' || hw.min >= 1 ? [] : hw.max >= 40 ? [4, 8] : hw.max >= 25 ? [5] : hw.max >= 15 ? [3] : [];
+    // Combined iPhone camera (zoom below 1): show iPhone-style steps .5, 1, 2, 4, 8
+    const tele = facing !== 'environment' || hw.min >= 1 ? [] : [4, 8];
     for (const z of [2, ...tele]) if (z <= hw.max) list.push(z);
     if (!tele.length && hw.max >= 3 && hw.min >= 1) list.push(3);
     return list;
