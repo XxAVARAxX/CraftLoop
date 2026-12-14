@@ -2,11 +2,15 @@ import { Suspense } from 'react';
 import './globals.css';
 import BottomNav from '@/components/BottomNav';
 import Toaster from '@/components/Toast';
+import InstallPrompt from '@/components/InstallPrompt';
 
 export const metadata = {
   title: 'CraftLoop',
   description: 'Short videos and photos of crafts and art',
   appleWebApp: { capable: true, title: 'CraftLoop', statusBarStyle: 'black-translucent' },
+  icons: { icon: '/favicon-64.png', apple: '/apple-touch-icon.png' },
+  metadataBase: new URL('https://craftloop-mqcv.onrender.com'),
+  openGraph: { title: 'CraftLoop', description: 'Short videos and photos of crafts and art. Share what you make.', images: ['/icon-512.png'] },
 };
 
 export const viewport = {
@@ -27,6 +31,7 @@ export default function RootLayout({ children }) {
         <Suspense fallback={<div className="spinner" />}>{children}</Suspense>
         <BottomNav />
         <Toaster />
+        <InstallPrompt />
       </body>
     </html>
   );

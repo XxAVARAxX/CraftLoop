@@ -2,7 +2,8 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { IconTrash, IconSend } from '@tabler/icons-react';
+import { IconTrash, IconSend, IconFlag } from '@tabler/icons-react';
+import ReportSheet from './ReportSheet';
 import Sheet from './Sheet';
 import Avatar from './Avatar';
 import { api, useFetch, useMe, ago, fmt, loginUrl } from '@/lib/client';
@@ -13,6 +14,7 @@ export default function Comments({ post, onClose, onCount }) {
   const { data, setData, loading } = useFetch(`/api/posts/${post.id}/comments`);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
+  const [report, setReport] = useState(null);
   const list = data || [];
 
   async function send(e) {
@@ -25,7 +27,7 @@ export default function Comments({ post, onClose, onCount }) {
       setData(d => [...(d || []), c]);
       onCount(list.length + 1);
       setText('');
-    } catch {}
+    } catch (e) { const { toast } = await import('./Toast'); toast(e.message); }
     setBusy(false);
   }
 
@@ -49,6 +51,8 @@ export default function Comments({ post, onClose, onCount }) {
             </div>
             {user && (user.id === c.user_id || user.id === post.user_id) &&
               <button aria-label="Delete comment" onClick={() => remove(c)} className="muted"><IconTrash size={18} /></button>}
+            {user && user.id !== c.user_id &&
+              <button aria-label="Report comment" onClick={() => setReport(c)} className="muted"><IconFlag size={18} /></button>}
           </div>
         ))}
       </div>
@@ -57,6 +61,7 @@ export default function Comments({ post, onClose, onCount }) {
           placeholder={user ? 'Add a comment' : 'Log in to comment'} onFocus={() => !user && router.push(loginUrl())} />
         <button className="icon-btn brand" disabled={busy} aria-label="Send"><IconSend size={20} /></button>
       </form>
+      {report && <ReportSheet type="comment" id={report.id} onClose={() => setReport(null)} />}
     </Sheet>
   );
 }

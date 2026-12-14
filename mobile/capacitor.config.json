@@ -1,0 +1,16 @@
+{
+  "appId": "app.craftloop.mobile",
+  "appName": "CraftLoop",
+  "webDir": "www",
+  "server": {
+    "url": "https://craftloop-mqcv.onrender.com",
+    "cleartext": false,
+    "allowNavigation": ["craftloop-mqcv.onrender.com", "*.neon.tech"]
+  },
+  "ios": { "contentInset": "never", "backgroundColor": "#111111", "limitsNavigationsToAppBoundDomains": false },
+  "android": { "backgroundColor": "#111111" },
+  "plugins": {
+    "SplashScreen": { "launchShowDuration": 1200, "backgroundColor": "#111111", "showSpinner": false },
+    "StatusBar": { "style": "DARK", "overlaysWebView": true }
+  }
+}

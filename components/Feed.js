@@ -2,10 +2,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { IconHeart, IconMessageCircle, IconBookmark, IconShare3, IconPlus, IconCheck, IconDots, IconVolume, IconVolumeOff, IconTrash, IconPlayerPause, IconPlayerPlay } from '@tabler/icons-react';
+import { IconHeart, IconMessageCircle, IconBookmark, IconShare3, IconPlus, IconCheck, IconDots, IconVolume, IconVolumeOff, IconTrash, IconFlag, IconBan, IconPlayerPause, IconPlayerPlay } from '@tabler/icons-react';
 import Avatar from './Avatar';
 import Comments from './Comments';
 import Sheet from './Sheet';
+import ReportSheet from './ReportSheet';
 import { toast } from './Toast';
 import { api, useMe, fmt, mediaUrl, loginUrl } from '@/lib/client';
 
@@ -111,7 +112,7 @@ function Slide({ post, update, muted, setMuted, onComments, onMore, me }) {
           <IconBookmark size={34} fill={post.saved ? 'currentColor' : 'none'} />{fmt(post.saves)}
         </button>
         <button onClick={share} aria-label="Share"><IconShare3 size={34} />Share</button>
-        {isMe && <button onClick={() => onMore(post)} aria-label="More"><IconDots size={30} /></button>}
+        <button onClick={() => onMore(post)} aria-label="More options"><IconDots size={30} /></button>
         {post.media_type === 'video' && (
           <button onClick={() => setMuted(!muted)} aria-label={muted ? 'Sound on' : 'Mute'}>
             {muted ? <IconVolumeOff size={26} /> : <IconVolume size={26} />}
@@ -137,6 +138,7 @@ export default function Feed({ posts, setPosts, startId, empty }) {
   const [muted, setMuted] = useState(true);
   const [comments, setComments] = useState(null);
   const [more, setMore] = useState(null);
+  const [report, setReport] = useState(null);
 
   useEffect(() => {
     if (!startId || !posts?.length) return;
@@ -146,6 +148,14 @@ export default function Feed({ posts, setPosts, startId, empty }) {
 
   function update(id, patch, byUser) {
     setPosts(ps => ps.map(p => (p.id === id || (byUser && p.user_id === byUser)) ? { ...p, ...patch } : p));
+  }
+
+  async function block(post) {
+    if (!user) return router.push(loginUrl());
+    await api(`/api/users/${post.username}/block`, { method: 'POST', body: { on: true } });
+    setPosts(ps => ps.filter(p => p.user_id !== post.user_id));
+    setMore(null);
+    toast(`@${post.username} blocked`);
   }
 
   async function remove(post) {
@@ -168,10 +178,16 @@ export default function Feed({ posts, setPosts, startId, empty }) {
       {comments && <Comments post={comments} onClose={() => setComments(null)}
         onCount={n => update(comments.id, { comments: n })} />}
       {more && (
-        <Sheet title="Post options" onClose={() => setMore(null)} height="auto">
-          <button className="menu-item danger" onClick={() => remove(more)}><IconTrash size={22} /> Delete post</button>
+        <Sheet title="Options" onClose={() => setMore(null)} height="auto">
+          {user?.id === more.user_id
+            ? <button className="menu-item danger" onClick={() => remove(more)}><IconTrash size={22} /> Delete post</button>
+            : <>
+                <button className="menu-item danger" onClick={() => { if (!user) return router.push(loginUrl()); setReport(more); setMore(null); }}><IconFlag size={22} /> Report post</button>
+                <button className="menu-item" onClick={() => block(more)}><IconBan size={22} /> Block @{more.username}</button>
+              </>}
         </Sheet>
       )}
+      {report && <ReportSheet type="post" id={report.id} onClose={() => setReport(null)} />}
     </>
   );
 }

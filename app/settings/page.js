@@ -1,7 +1,8 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { IconChevronLeft, IconCamera, IconDeviceMobile, IconMoon, IconSun, IconLogout, IconMail, IconBrandInstagram, IconWorld } from '@tabler/icons-react';
+import { IconChevronLeft, IconCamera, IconDeviceMobile, IconMoon, IconSun, IconLogout, IconMail, IconBrandInstagram, IconWorld, IconBan, IconFileText, IconLock, IconUsers, IconShieldCheck, IconChevronRight } from '@tabler/icons-react';
+import Link from 'next/link';
 import Avatar from '@/components/Avatar';
 import Sheet from '@/components/Sheet';
 import { toast } from '@/components/Toast';
@@ -111,6 +112,15 @@ export default function Settings() {
           {msg.pw && <p className="error">{msg.pw}</p>}
           <button className="btn ghost full" disabled={busy === 'pw' || !pw.current || !pw.next}>Change password</button>
         </form>
+      </section>
+
+      <section className="card">
+        <h2 className="section-title">Privacy and safety</h2>
+        <Link className="link-row" href="/settings/blocked"><IconBan size={22} /><span>Blocked accounts</span><IconChevronRight size={18} /></Link>
+        <Link className="link-row" href="/guidelines"><IconUsers size={22} /><span>Community Guidelines</span><IconChevronRight size={18} /></Link>
+        <Link className="link-row" href="/terms"><IconFileText size={22} /><span>Terms of Use</span><IconChevronRight size={18} /></Link>
+        <Link className="link-row" href="/privacy"><IconLock size={22} /><span>Privacy Policy</span><IconChevronRight size={18} /></Link>
+        {user.is_admin && <Link className="link-row" href="/admin"><IconShieldCheck size={22} /><span>Moderation (admin)</span><IconChevronRight size={18} /></Link>}
       </section>
 
       <section className="card">

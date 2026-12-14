@@ -77,6 +77,7 @@ export default function Chat({ params }) {
         })}
         <div ref={end} />
       </div>
+      {err && data && <p className="error" style={{ margin: '0 12px 6px' }}>{err}</p>}
       <form className="chat-input" onSubmit={send}>
         <input className="input" value={text} onChange={e => { setText(e.target.value); setErr(''); }} placeholder="Message…" maxLength={2000} />
         <button className="icon-btn brand" aria-label="Send" disabled={!text.trim()}><IconSend size={20} /></button>

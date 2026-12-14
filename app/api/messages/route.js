@@ -14,5 +14,7 @@ export async function GET() {
         select case when sender_id = $1 then recipient_id else sender_id end as other, body, created_at, sender_id
         from messages where sender_id = $1 or recipient_id = $1) m
       order by other, created_at desc) c
-    join users u on u.id = c.other order by c.created_at desc`, [me.id]));
+    join users u on u.id = c.other
+    where not coalesce(u.banned, false) and u.id not in (select blocked_id from blocks where blocker_id = $1)
+    order by c.created_at desc`, [me.id]));
 }

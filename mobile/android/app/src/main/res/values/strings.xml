@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">CraftLoop</string>
+    <string name="title_activity_main">CraftLoop</string>
+    <string name="package_name">app.craftloop.mobile</string>
+    <string name="custom_url_scheme">app.craftloop.mobile</string>
+</resources>

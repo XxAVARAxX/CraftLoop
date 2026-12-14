@@ -2,7 +2,9 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { IconSettings, IconChevronLeft, IconGridDots, IconBookmark, IconHeart, IconShare3 } from '@tabler/icons-react';
+import { IconSettings, IconChevronLeft, IconGridDots, IconBookmark, IconHeart, IconShare3, IconDots, IconFlag, IconBan } from '@tabler/icons-react';
+import Sheet from './Sheet';
+import ReportSheet from './ReportSheet';
 import Avatar from './Avatar';
 import PostGrid from './PostGrid';
 import { toast } from './Toast';
@@ -14,6 +16,8 @@ export default function ProfileView({ username, self }) {
   const { data: p, setData, error } = useFetch(`/api/users/${username}`);
   const [tab, setTab] = useState('posts');
   const [posts, setPosts] = useState(null);
+  const [menu, setMenu] = useState(false);
+  const [report, setReport] = useState(false);
   const isMe = p?.is_me;
   const src = tab === 'posts' ? `user=${username}` : tab === 'saved' ? 'saved=1' : 'liked=1';
 
@@ -27,6 +31,16 @@ export default function ProfileView({ username, self }) {
     const on = !p.is_following;
     setData(d => ({ ...d, is_following: on, followers: d.followers + (on ? 1 : -1) }));
     api(`/api/users/${username}/follow`, { method: 'POST', body: { on } }).catch(() => {});
+  }
+
+  async function setBlock(on) {
+    if (!user) return router.push(loginUrl());
+    await api(`/api/users/${username}/block`, { method: 'POST', body: { on } });
+    setMenu(false);
+    toast(on ? `@${username} blocked` : `@${username} unblocked`);
+    setData(d => ({ ...d, blocked_by_me: on, is_following: false }));
+    setPosts(on ? [] : null);
+    if (!on) api(`/api/posts?${src}`).then(setPosts).catch(() => setPosts([]));
   }
 
   async function share() {
@@ -44,8 +58,22 @@ export default function ProfileView({ username, self }) {
       <div className="page-head">
         {self ? <span style={{ width: 28 }} /> : <button onClick={() => router.back()} aria-label="Back"><IconChevronLeft size={28} /></button>}
         <h1 className="small-title">{p.display_name || p.username}</h1>
-        {isMe ? <Link href="/settings" aria-label="Settings" className="icon-btn"><IconSettings size={26} /></Link> : <span style={{ width: 28 }} />}
+        {isMe ? <Link href="/settings" aria-label="Settings" className="icon-btn"><IconSettings size={26} /></Link>
+          : <button className="icon-btn" aria-label="More options" onClick={() => user ? setMenu(true) : router.push(loginUrl())}><IconDots size={26} /></button>}
       </div>
+      {menu && (
+        <Sheet title={`@${p.username}`} onClose={() => setMenu(false)} height="auto">
+          <button className="menu-item danger" onClick={() => { setMenu(false); setReport(true); }}><IconFlag size={22} /> Report account</button>
+          <button className="menu-item" onClick={() => setBlock(!p.blocked_by_me)}><IconBan size={22} /> {p.blocked_by_me ? 'Unblock' : 'Block'} @{p.username}</button>
+        </Sheet>
+      )}
+      {report && <ReportSheet type="user" id={p.id} onClose={() => setReport(false)} />}
+      {(p.blocked_by_me || p.blocked_me) && !isMe ? (
+        <div className="empty-box">
+          <h2>{p.blocked_by_me ? `You blocked @${p.username}` : 'This account isn’t available'}</h2>
+          {p.blocked_by_me && <><p className="muted">You won’t see their posts, comments or messages.</p><button className="btn ghost" onClick={() => setBlock(false)}>Unblock</button></>}
+        </div>
+      ) : <>
       <div className="profile">
         <Avatar user={p} size={96} />
         <p className="handle">@{p.username}</p>
@@ -79,6 +107,7 @@ export default function ProfileView({ username, self }) {
       </div>
       <PostGrid posts={posts} from={src}
         empty={tab === 'posts' ? (isMe ? 'Share your first craft with the + button.' : 'No posts yet.') : tab === 'saved' ? 'Posts you save show here.' : 'Posts you like show here.'} />
+      </>}
     </div>
   );
 }

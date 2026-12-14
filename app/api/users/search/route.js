@@ -9,6 +9,6 @@ export async function GET(req) {
   const like = '%' + s + '%';
   return json(await sql`select username, display_name, avatar_key,
       (select count(*)::int from follows where following_id = users.id) as followers
-    from users where password_hash is not null and (username like ${like} or lower(display_name) like ${like})
+    from users where password_hash is not null and not coalesce(banned, false) and (username like ${like} or lower(display_name) like ${like})
     order by followers desc limit 20`);
 }
