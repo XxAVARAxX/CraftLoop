@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { IconChevronLeft, IconCamera, IconDeviceMobile, IconMoon, IconSun, IconLogout } from '@tabler/icons-react';
+import { IconChevronLeft, IconCamera, IconDeviceMobile, IconMoon, IconSun, IconLogout, IconMail, IconBrandInstagram, IconWorld } from '@tabler/icons-react';
 import Avatar from '@/components/Avatar';
 import Sheet from '@/components/Sheet';
 import { toast } from '@/components/Toast';
@@ -111,6 +111,13 @@ export default function Settings() {
           {msg.pw && <p className="error">{msg.pw}</p>}
           <button className="btn ghost full" disabled={busy === 'pw' || !pw.current || !pw.next}>Change password</button>
         </form>
+      </section>
+
+      <section className="card">
+        <h2 className="section-title">Contact us</h2>
+        {[[IconMail, 'Email'], [IconBrandInstagram, 'Instagram'], [IconWorld, 'Website']].map(([I, l]) => (
+          <div key={l} className="contact-row"><I size={22} /><div><b>{l}</b><span className="muted small">Coming soon</span></div></div>
+        ))}
       </section>
 
       <button className="menu-item" onClick={logout}><IconLogout size={22} /> Log out</button>
