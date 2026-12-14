@@ -1,101 +1,176 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { IconHeart, IconMessageCircle, IconBookmark, IconShare3, IconPlus, IconSearch, IconScissors } from '@tabler/icons-react';
+import { useRouter } from 'next/navigation';
+import Link from 'next/link';
+import { IconHeart, IconMessageCircle, IconBookmark, IconShare3, IconPlus, IconCheck, IconDots, IconVolume, IconVolumeOff, IconTrash, IconPlayerPause, IconPlayerPlay } from '@tabler/icons-react';
+import Avatar from './Avatar';
+import Comments from './Comments';
+import Sheet from './Sheet';
+import { toast } from './Toast';
+import { api, useMe, fmt, mediaUrl, loginUrl } from '@/lib/client';
 
-function fmt(n) { return n >= 1000 ? (n / 1000).toFixed(1).replace('.0', '') + 'K' : String(n); }
-
-function Slide({ post, onComments }) {
+function Slide({ post, update, muted, setMuted, onComments, onMore, me }) {
   const ref = useRef(null);
-  const [liked, setLiked] = useState(false);
-  const [saved, setSaved] = useState(false);
+  const vid = useRef(null);
+  const router = useRouter();
   const [hearts, setHearts] = useState([]);
-  const likes = post.likes + (liked ? 1 : 0);
+  const [flash, setFlash] = useState(false);
+  const tap = useRef({ t: 0, timer: null });
+  const isMe = me && me.id === post.user_id;
 
   useEffect(() => {
     const el = ref.current;
-    const video = el?.querySelector('video');
-    if (!video) return;
-    const io = new IntersectionObserver(([e]) => (e.isIntersecting ? video.play().catch(() => {}) : video.pause()), { threshold: 0.6 });
+    const io = new IntersectionObserver(([e]) => {
+      const v = vid.current;
+      if (!v) return;
+      if (e.isIntersecting) { v.currentTime = 0; v.play().catch(() => {}); } else v.pause();
+    }, { threshold: 0.6 });
     io.observe(el);
     return () => io.disconnect();
   }, []);
 
-  function toggleLike(value = !liked) {
-    setLiked(value);
-    fetch(`/api/posts/${post.id}/like`, { method: 'POST', body: JSON.stringify({ liked: value }) }).catch(() => {});
+  useEffect(() => { if (vid.current) vid.current.muted = muted; }, [muted]);
+
+  function need() { if (!me) { router.push(loginUrl()); return true; } return false; }
+
+  async function like(on = !post.liked) {
+    if (need()) return;
+    if (on === post.liked) return;
+    update({ liked: on, likes: post.likes + (on ? 1 : -1) });
+    try { await api(`/api/posts/${post.id}/like`, { method: 'POST', body: { on } }); }
+    catch { update({ liked: !on, likes: post.likes }); }
   }
 
-  let lastTap = 0;
-  function onTap(e) {
-    const now = Date.now();
-    if (now - lastTap < 300) {
-      toggleLike(true);
-      const r = e.currentTarget.getBoundingClientRect();
-      const id = now;
-      setHearts(h => [...h, { id, x: e.clientX - r.left - 40, y: e.clientY - r.top - 40 }]);
-      setTimeout(() => setHearts(h => h.filter(x => x.id !== id)), 700);
-    }
-    lastTap = now;
+  async function save() {
+    if (need()) return;
+    const on = !post.saved;
+    update({ saved: on, saves: post.saves + (on ? 1 : -1) });
+    toast(on ? 'Saved' : 'Removed from saved');
+    api(`/api/posts/${post.id}/save`, { method: 'POST', body: { on } }).catch(() => {});
+  }
+
+  async function follow() {
+    if (need()) return;
+    update({ following: true }, post.user_id);
+    api(`/api/users/${post.username}/follow`, { method: 'POST', body: { on: true } }).catch(() => {});
   }
 
   async function share() {
-    const url = `${location.origin}/?post=${post.id}`;
-    try { navigator.share ? await navigator.share({ title: 'CraftLoop', url }) : await navigator.clipboard.writeText(url); } catch {}
+    const url = `${location.origin}/p/${post.id}`;
+    try {
+      if (navigator.share) await navigator.share({ title: 'CraftLoop', text: post.caption || 'Check this craft', url });
+      else { await navigator.clipboard.writeText(url); toast('Link copied'); }
+    } catch {}
   }
 
-  return (
-    <section className="slide" ref={ref} onClick={onTap} style={{ background: post.color || '#000' }}>
-      {post.video_url
-        ? <video src={post.video_url} loop muted playsInline preload="metadata" />
-        : <div className="placeholder"><IconScissors size={96} stroke={1} /></div>}
+  function onTap(e) {
+    const now = Date.now();
+    const t = tap.current;
+    if (now - t.t < 280) {
+      clearTimeout(t.timer);
+      like(true);
+      const r = ref.current.getBoundingClientRect();
+      const id = now;
+      setHearts(h => [...h, { id, x: e.clientX - r.left - 45, y: e.clientY - r.top - 45 }]);
+      setTimeout(() => setHearts(h => h.filter(x => x.id !== id)), 800);
+      t.t = 0;
+      return;
+    }
+    t.t = now;
+    t.timer = setTimeout(() => {
+      if (post.media_type !== 'video') return;
+      const v = vid.current;
+      if (muted) { setMuted(false); v?.play().catch(() => {}); }
+      else if (v?.paused) v.play().catch(() => {});
+      else v?.pause();
+      setFlash(true); setTimeout(() => setFlash(false), 600);
+    }, 280);
+  }
 
-      {hearts.map(h => <IconHeart key={h.id} className="big-heart" size={80} fill="currentColor" style={{ left: h.x, top: h.y }} />)}
+  const src = mediaUrl(post.media_key);
+  return (
+    <section className="slide" ref={ref} onClick={onTap}>
+      {post.media_type === 'video'
+        ? <video ref={vid} src={src} loop muted={muted} playsInline preload="metadata" />
+        : <img src={src} alt={post.caption || 'Craft photo'} />}
+
+      {hearts.map(h => <IconHeart key={h.id} className="big-heart" size={90} fill="currentColor" stroke={0} style={{ left: h.x, top: h.y }} />)}
+      {flash && <div className="flash">{muted ? <IconVolumeOff size={40} /> : vid.current?.paused ? <IconPlayerPause size={40} /> : <IconPlayerPlay size={40} />}</div>}
 
       <div className="actions" onClick={e => e.stopPropagation()}>
-        <div className="avatar">{post.username[0].toUpperCase()}<span className="follow"><IconPlus size={14} stroke={3} /></span></div>
-        <button onClick={() => toggleLike()} className={liked ? 'liked' : ''} aria-label="Like">
-          <IconHeart size={34} fill={liked ? 'currentColor' : 'none'} />{fmt(likes)}
+        <div className="avatar-wrap">
+          <Link href={`/u/${post.username}`}><Avatar user={post} size={48} /></Link>
+          {!isMe && !post.following && <button className="follow" onClick={follow} aria-label="Follow"><IconPlus size={14} stroke={3} /></button>}
+          {!isMe && post.following && <span className="follow done"><IconCheck size={14} stroke={3} /></span>}
+        </div>
+        <button onClick={() => like()} className={post.liked ? 'liked' : ''} aria-label="Like">
+          <IconHeart size={34} fill={post.liked ? 'currentColor' : 'none'} />{fmt(post.likes)}
         </button>
         <button onClick={() => onComments(post)} aria-label="Comments"><IconMessageCircle size={34} />{fmt(post.comments)}</button>
-        <button onClick={() => setSaved(!saved)} className={saved ? 'liked' : ''} aria-label="Save">
-          <IconBookmark size={34} fill={saved ? 'currentColor' : 'none'} />Save
+        <button onClick={save} className={post.saved ? 'saved' : ''} aria-label="Save">
+          <IconBookmark size={34} fill={post.saved ? 'currentColor' : 'none'} />{fmt(post.saves)}
         </button>
         <button onClick={share} aria-label="Share"><IconShare3 size={34} />Share</button>
+        {isMe && <button onClick={() => onMore(post)} aria-label="More"><IconDots size={30} /></button>}
+        {post.media_type === 'video' && (
+          <button onClick={() => setMuted(!muted)} aria-label={muted ? 'Sound on' : 'Mute'}>
+            {muted ? <IconVolumeOff size={26} /> : <IconVolume size={26} />}
+          </button>
+        )}
       </div>
 
-      <div className="info">
-        <p className="user">@{post.username}</p>
-        <p className="caption">{post.caption}</p>
-        {post.tags?.length > 0 && <p className="tags">{post.tags.map(t => '#' + t).join(' ')}</p>}
-        <p className="material"><IconScissors size={14} /> Original craft · {post.username}</p>
+      <div className="info" onClick={e => e.stopPropagation()}>
+        <Link href={`/u/${post.username}`} className="user">@{post.username}</Link>
+        {post.caption && <p className="caption">{post.caption.replace(/#[\w]+/g, '').trim()}</p>}
+        {post.tags?.length > 0 && (
+          <p className="tags">{post.tags.map(t => <Link key={t} href={`/discover?tag=${t}`}>#{t} </Link>)}</p>
+        )}
       </div>
     </section>
   );
 }
 
-export default function Feed({ posts }) {
-  const [sheet, setSheet] = useState(null);
+export default function Feed({ posts, setPosts, startId, empty }) {
+  const { user } = useMe();
+  const router = useRouter();
+  const box = useRef(null);
+  const [muted, setMuted] = useState(true);
+  const [comments, setComments] = useState(null);
+  const [more, setMore] = useState(null);
+
+  useEffect(() => {
+    if (!startId || !posts?.length) return;
+    const i = posts.findIndex(p => String(p.id) === String(startId));
+    if (i > 0) box.current.scrollTo({ top: i * box.current.clientHeight });
+  }, [startId, posts?.length]);
+
+  function update(id, patch, byUser) {
+    setPosts(ps => ps.map(p => (p.id === id || (byUser && p.user_id === byUser)) ? { ...p, ...patch } : p));
+  }
+
+  async function remove(post) {
+    await api(`/api/posts/${post.id}`, { method: 'DELETE' });
+    setPosts(ps => ps.filter(p => p.id !== post.id));
+    setMore(null);
+    toast('Post deleted');
+  }
+
   return (
     <>
-      <div className="top-tabs">
-        <span>Following</span><span className="active">For You</span>
-        <IconSearch className="search" size={24} />
-      </div>
-      <main className="feed">
-        {posts.map(p => <Slide key={p.id} post={p} onComments={setSheet} />)}
+      <main className="feed" ref={box}>
+        {posts === null && <section className="slide"><div className="spinner" /></section>}
+        {posts?.length === 0 && <section className="slide empty">{empty}</section>}
+        {posts?.map(p => (
+          <Slide key={p.id} post={p} me={user} muted={muted} setMuted={setMuted}
+            update={(patch, byUser) => update(p.id, patch, byUser)} onComments={setComments} onMore={setMore} />
+        ))}
       </main>
-      {sheet && (
-        <>
-          <div className="sheet-bg" onClick={() => setSheet(null)} />
-          <div className="sheet">
-            <h3>{fmt(sheet.comments)} comments</h3>
-            <div className="list">Comments will show here.</div>
-            <form onSubmit={e => e.preventDefault()}>
-              <input className="input" style={{ marginBottom: 0 }} placeholder="Add a comment" />
-              <button className="btn">Send</button>
-            </form>
-          </div>
-        </>
+      {comments && <Comments post={comments} onClose={() => setComments(null)}
+        onCount={n => update(comments.id, { comments: n })} />}
+      {more && (
+        <Sheet title="Post options" onClose={() => setMore(null)} height="auto">
+          <button className="menu-item danger" onClick={() => remove(more)}><IconTrash size={22} /> Delete post</button>
+        </Sheet>
       )}
     </>
   );

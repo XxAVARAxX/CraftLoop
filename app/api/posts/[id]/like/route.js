@@ -1,11 +1,12 @@
 import { sql } from '@/lib/db';
+import { currentUser, json, needLogin } from '@/lib/auth';
 
 export async function POST(req, { params }) {
-  if (!sql) return Response.json({ ok: true, demo: true });
+  const me = await currentUser();
+  if (!me) return needLogin();
   const { id } = await params;
-  const { liked } = await req.json();
-  const [user] = await sql`select id from users where username = 'craftloop'`;
-  if (liked) await sql`insert into likes (user_id, post_id) values (${user.id}, ${id}) on conflict do nothing`;
-  else await sql`delete from likes where user_id = ${user.id} and post_id = ${id}`;
-  return Response.json({ ok: true });
+  const { on } = await req.json();
+  if (on) await sql`insert into likes (user_id, post_id) values (${me.id}, ${id}) on conflict do nothing`;
+  else await sql`delete from likes where user_id = ${me.id} and post_id = ${id}`;
+  return json({ ok: true });
 }

@@ -2,26 +2,36 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { IconHome, IconCompass, IconPlus, IconMessage, IconUser } from '@tabler/icons-react';
+import { useMe } from '@/lib/client';
 
-const items = [
-  { href: '/', label: 'Home', Icon: IconHome },
-  { href: '/discover', label: 'Discover', Icon: IconCompass },
-  { href: '/upload', label: '', Icon: IconPlus, post: true },
-  { href: '/inbox', label: 'Inbox', Icon: IconMessage },
-  { href: '/profile', label: 'Profile', Icon: IconUser },
-];
+const HIDE = [/^\/upload/, /^\/auth/, /^\/inbox\/.+/, /^\/settings/];
 
 export default function BottomNav() {
   const path = usePathname();
+  const { user, unread } = useMe();
+  if (HIDE.some(r => r.test(path))) return null;
+  const dark = path === '/' || path.startsWith('/p/');
+  const items = [
+    { href: '/', label: 'Home', Icon: IconHome },
+    { href: '/discover', label: 'Discover', Icon: IconCompass },
+    { href: user ? '/upload' : '/auth?next=/upload', label: '', Icon: IconPlus, post: true },
+    { href: user ? '/inbox' : '/auth?next=/inbox', label: 'Inbox', Icon: IconMessage, badge: unread },
+    { href: user ? '/profile' : '/auth?next=/profile', label: 'Profile', Icon: IconUser },
+  ];
   return (
-    <nav className={`nav ${path === '/' ? 'on-video' : ''}`}>
-      {items.map(({ href, label, Icon, post }) => (
-        <Link key={href} href={href} aria-label={label || 'Post'}
-          className={post ? 'post' : path === href ? 'active' : ''}>
-          <Icon size={post ? 22 : 26} stroke={post ? 2.5 : 1.8} />
-          {label && <span>{label}</span>}
-        </Link>
-      ))}
+    <nav className={`nav ${dark ? 'on-video' : ''}`}>
+      {items.map(({ href, label, Icon, post, badge }) => {
+        const active = href === '/' ? path === '/' : path.startsWith(href);
+        return (
+          <Link key={label || 'post'} href={href} aria-label={label || 'Post'} className={post ? 'post' : active ? 'active' : ''}>
+            <span style={{ position: 'relative', display: 'flex' }}>
+              <Icon size={post ? 22 : 26} stroke={post ? 2.5 : active ? 2.2 : 1.8} />
+              {badge > 0 && <span className="badge">{badge > 9 ? '9+' : badge}</span>}
+            </span>
+            {label && <span>{label}</span>}
+          </Link>
+        );
+      })}
     </nav>
   );
 }
