@@ -145,6 +145,7 @@ export default function Upload() {
   useEffect(() => () => stop(), []);
 
   function logCam(event, extra = {}) {
+    if (!location.search.includes('debug')) return;
     try {
       const t = streamRef.current?.getVideoTracks()[0];
       const st = t?.getSettings?.() || {};
