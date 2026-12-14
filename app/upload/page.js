@@ -42,6 +42,7 @@ export default function Upload() {
   const [zoom, setZoom] = useState(1);
   const [caps, setCaps] = useState({ hw: null, ultraId: null, mainId: null, scanned: false });
   const [pinching, setPinching] = useState(false);
+  const [debug, setDebug] = useState(null);
   const zoomRef = useRef(1);
   const digitalRef = useRef(1);
   const capsRef = useRef(caps);
@@ -96,6 +97,15 @@ export default function Upload() {
         if (cancelled) return;
         capsRef.current = next;
         setCaps(next);
+        if (location.search.includes('debug')) {
+          const all = (await navigator.mediaDevices.enumerateDevices().catch(() => [])).filter(d => d.kind === 'videoinput');
+          const st = track.getSettings?.() || {};
+          setDebug({
+            using: track.label, lens, zoom: c.zoom ? `${c.zoom.min}–${c.zoom.max}` : 'none', now: st.zoom ?? '-',
+            size: `${st.width}x${st.height}`, main: all.find(d => d.deviceId === next.mainId)?.label || '-',
+            ultra: all.find(d => d.deviceId === next.ultraId)?.label || '-', list: all.map(d => d.label || '(no name)'),
+          });
+        }
         applyZoom(lens === 'ultra' ? 0.5 : Math.max(zoomRef.current, next.hw ? Math.min(next.hw.min, 1) : 1), true);
       } catch (e) {
         console.error('camera', e);
@@ -336,6 +346,9 @@ export default function Upload() {
       {camError
         ? <div className="cam-error"><IconCameraOff size={48} /><p>{camError}</p><button className="btn" onClick={() => fileRef.current.click()}>Open gallery</button></div>
         : <video ref={videoRef} playsInline muted autoPlay />}
+      {debug && (
+        <pre className="cam-debug">{`using: ${debug.using}\nlens: ${debug.lens}  zoom range: ${debug.zoom}  now: ${debug.now}\nsize: ${debug.size}\nmain: ${debug.main}\nultra: ${debug.ultra}\ncameras:\n- ${debug.list.join('\n- ')}`}</pre>
+      )}
       {pinching && <div className="zoom-big">{label(zoom)}×</div>}
 
       <div className="cam-top">
