@@ -1,0 +1,10 @@
+name: Keep CraftLoop awake
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - run: curl -fsS -m 90 -o /dev/null -w "%{http_code}\n" https://craftloop-mqcv.onrender.com/api/auth/me || true
