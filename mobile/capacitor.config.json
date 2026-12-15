@@ -1,6 +1,6 @@
 {
-  "appId": "app.craftloop.mobile",
-  "appName": "CraftLoop",
+  "appId": "app.forge.crafts",
+  "appName": "Forge",
   "webDir": "www",
   "server": {
     "url": "https://craftloop-mqcv.onrender.com",

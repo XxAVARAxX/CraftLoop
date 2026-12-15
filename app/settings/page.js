@@ -142,7 +142,7 @@ export default function Settings() {
 
       <button className="menu-item" onClick={logout}><IconLogout size={22} /> Log out</button>
       <button className="menu-item danger" onClick={() => setDel('')}>Delete account</button>
-      <p className="muted small center pad">CraftLoop</p>
+      <p className="muted small center pad">Forge</p>
 
       {cropFile && <AvatarCropper file={cropFile} onCancel={() => setCropFile(null)} onDone={uploadAvatar} />}
 

@@ -60,7 +60,7 @@ function Slide({ post, update, muted, setMuted, onComments, onMore, me }) {
   async function share() {
     const url = `${location.origin}/p/${post.id}`;
     try {
-      if (navigator.share) await navigator.share({ title: 'CraftLoop', text: post.caption || 'Check this craft', url });
+      if (navigator.share) await navigator.share({ title: 'Forge', text: post.caption || 'Check this craft', url });
       else { await navigator.clipboard.writeText(url); toast('Link copied'); }
     } catch {}
   }

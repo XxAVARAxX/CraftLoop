@@ -1,4 +1,4 @@
-name: Keep CraftLoop awake
+name: Keep Forge awake
 on:
   schedule:
     - cron: '*/10 * * * *'

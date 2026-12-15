@@ -1,5 +1,5 @@
 {
-  "name": "craftloop-mobile",
+  "name": "forge-mobile",
   "private": true,
   "scripts": {
     "sync": "cap sync",

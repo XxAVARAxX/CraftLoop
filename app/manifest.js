@@ -1,7 +1,7 @@
 export default function manifest() {
   return {
-    name: 'CraftLoop',
-    short_name: 'CraftLoop',
+    name: 'Forge',
+    short_name: 'Forge',
     description: 'Short videos and photos of crafts and art. Share what you make.',
     id: '/',
     start_url: '/',

@@ -5,12 +5,12 @@ import Toaster from '@/components/Toast';
 import InstallPrompt from '@/components/InstallPrompt';
 
 export const metadata = {
-  title: 'CraftLoop',
+  title: 'Forge',
   description: 'Short videos and photos of crafts and art',
-  appleWebApp: { capable: true, title: 'CraftLoop', statusBarStyle: 'black-translucent' },
+  appleWebApp: { capable: true, title: 'Forge', statusBarStyle: 'black-translucent' },
   icons: { icon: '/favicon-64.png', apple: '/apple-touch-icon.png' },
   metadataBase: new URL('https://craftloop-mqcv.onrender.com'),
-  openGraph: { title: 'CraftLoop', description: 'Short videos and photos of crafts and art. Share what you make.', images: ['/icon-512.png'] },
+  openGraph: { title: 'Forge', description: 'Short videos and photos of crafts and art. Share what you make.', images: ['/icon-512.png'] },
 };
 
 export const viewport = {

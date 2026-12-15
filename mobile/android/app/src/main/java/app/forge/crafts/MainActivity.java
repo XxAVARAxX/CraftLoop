@@ -1,4 +1,4 @@
-package app.craftloop.mobile;
+package app.forge.crafts;
 
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;

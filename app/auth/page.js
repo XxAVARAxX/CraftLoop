@@ -29,7 +29,7 @@ export default function Auth() {
   return (
     <div className="auth">
       <button className="auth-close" onClick={() => router.push('/')} aria-label="Close"><IconX size={26} /></button>
-      <div className="logo">Craft<span>Loop</span></div>
+      <div className="logo"><span>Forge</span></div>
       <h1>{mode === 'signup' ? 'Create your account' : 'Welcome back'}</h1>
       <p className="muted">{mode === 'signup' ? 'Share what you make and follow other makers.' : 'Log in to like, comment, post and chat.'}</p>
       <form onSubmit={submit}>
@@ -53,7 +53,7 @@ export default function Auth() {
         <button className="btn full" disabled={busy}>{busy ? 'Please wait…' : mode === 'signup' ? 'Sign up' : 'Log in'}</button>
       </form>
       <p className="switch">
-        {mode === 'signup' ? 'Already have an account? ' : 'New to CraftLoop? '}
+        {mode === 'signup' ? 'Already have an account? ' : 'New to Forge? '}
         <button onClick={() => { setMode(mode === 'signup' ? 'login' : 'signup'); setErr(null); }}>{mode === 'signup' ? 'Log in' : 'Sign up'}</button>
       </p>
     </div>

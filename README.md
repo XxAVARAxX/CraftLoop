@@ -1,4 +1,4 @@
-# CraftLoop
+# Forge
 
 TikTok-style app for crafts and art. Next.js + Neon Postgres + Neon Object Storage.
 

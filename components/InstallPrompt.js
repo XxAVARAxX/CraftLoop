@@ -28,10 +28,10 @@ export default function InstallPrompt() {
 
   if (!show || path !== '/') return null;
   return (
-    <div className="install" role="dialog" aria-label="Install CraftLoop">
+    <div className="install" role="dialog" aria-label="Install Forge">
       <img src="/icon-192.png" alt="" />
       <div style={{ flex: 1 }}>
-        <b>Get the CraftLoop app</b>
+        <b>Get the Forge app</b>
         {show === 'ios'
           ? <p>Tap <IconShare2 size={15} /> Share, then <IconSquarePlus size={15} /> Add to Home Screen.</p>
           : <p>Install it on your phone for full screen.</p>}

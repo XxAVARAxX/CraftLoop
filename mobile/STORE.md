@@ -1,7 +1,7 @@
-# Store listing — CraftLoop
+# Store listing — Forge
 
 ## Basics
-- **Name:** CraftLoop
+- **Name:** Forge
 - **Subtitle (iOS, 30 chars):** Share crafts in short videos
 - **Category:** Social Networking (secondary: Lifestyle)
 - **Age rating:** 16+ on Google Play / 17+ on the App Store (user-generated content, unrestricted web content: no)
@@ -14,7 +14,7 @@
 Share your crafts and art in short videos. Watch, like and follow makers.
 
 ## Full description
-CraftLoop is the short-video app for makers. Film your pottery, knitting, woodwork, painting, jewelry and every other craft, and share it with people who love handmade things.
+Forge is the short-video app for makers. Film your pottery, knitting, woodwork, painting, jewelry and every other craft, and share it with people who love handmade things.
 
 • Swipe through a full-screen feed of crafts and art
 • Record videos or take photos with the built-in camera, with zoom, or post from your gallery
@@ -24,7 +24,7 @@ CraftLoop is the short-video app for makers. Film your pottery, knitting, woodwo
 • Chat with other makers in direct messages
 • Dark and light mode
 
-CraftLoop is a friendly, safe space: you can report posts, comments and accounts, and block anyone. Every report is reviewed.
+Forge is a friendly, safe space: you can report posts, comments and accounts, and block anyone. Every report is reviewed.
 
 ## Keywords (iOS, 100 chars)
 crafts,diy,handmade,art,pottery,knitting,woodwork,maker,video,creative,painting,crochet,sewing
@@ -40,7 +40,7 @@ No data is used for tracking. No third-party advertising or analytics.
 Collected: email, user IDs, photos and videos, messages, other user-generated content. Purpose: app functionality and account management. Encrypted in transit: yes. Users can request deletion: yes (in-app, Settings → Delete account). Not shared with third parties.
 
 ## Notes for App Review
-CraftLoop is a social app for sharing crafts. Moderation (Guideline 1.2):
+Forge is a social app for sharing crafts. Moderation (Guideline 1.2):
 - Users must agree to the Terms of Use and Community Guidelines (zero tolerance for objectionable content) when signing up.
 - Users can report posts, comments and accounts (⋯ menu / flag icon) and block users.
 - Reported content is reviewed in an admin moderation screen; posts with 3+ reports are hidden automatically; offending users can be suspended.
