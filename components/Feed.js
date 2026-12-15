@@ -2,18 +2,22 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { IconHeart, IconMessageCircle, IconBookmark, IconShare3, IconPlus, IconCheck, IconDots, IconVolume, IconVolumeOff, IconTrash, IconFlag, IconBan, IconPlayerPause, IconPlayerPlay } from '@tabler/icons-react';
+import { IconHeart, IconMessageCircle, IconBookmark, IconShare3, IconPlus, IconCheck, IconDots, IconVolume, IconVolumeOff, IconTrash, IconFlag, IconBan, IconPlayerPause, IconPlayerPlay, IconMusic } from '@tabler/icons-react';
 import Avatar from './Avatar';
 import Comments from './Comments';
 import Sheet from './Sheet';
 import ReportSheet from './ReportSheet';
 import { toast } from './Toast';
 import { api, useMe, fmt, mediaUrl, loginUrl } from '@/lib/client';
+import PostMedia from './PostMedia';
+import { MUSIC } from '@/lib/edit';
 
 function Slide({ post, update, muted, setMuted, onComments, onMore, me }) {
   const ref = useRef(null);
-  const vid = useRef(null);
+  const pm = useRef(null);
   const router = useRouter();
+  const [visible, setVisible] = useState(false);
+  const [paused, setPaused] = useState(false);
   const [hearts, setHearts] = useState([]);
   const [flash, setFlash] = useState(false);
   const tap = useRef({ t: 0, timer: null });
@@ -22,15 +26,12 @@ function Slide({ post, update, muted, setMuted, onComments, onMore, me }) {
   useEffect(() => {
     const el = ref.current;
     const io = new IntersectionObserver(([e]) => {
-      const v = vid.current;
-      if (!v) return;
-      if (e.isIntersecting) { v.currentTime = 0; v.play().catch(() => {}); } else v.pause();
+      setVisible(e.isIntersecting);
+      if (e.isIntersecting) { setPaused(false); pm.current?.restart(); }
     }, { threshold: 0.6 });
     io.observe(el);
     return () => io.disconnect();
   }, []);
-
-  useEffect(() => { if (vid.current) vid.current.muted = muted; }, [muted]);
 
   function need() { if (!me) { router.push(loginUrl()); return true; } return false; }
 
@@ -79,11 +80,16 @@ function Slide({ post, update, muted, setMuted, onComments, onMore, me }) {
     }
     t.t = now;
     t.timer = setTimeout(() => {
-      if (post.media_type !== 'video') return;
-      const v = vid.current;
-      if (muted) { setMuted(false); v?.play().catch(() => {}); }
-      else if (v?.paused) v.play().catch(() => {});
-      else v?.pause();
+      const hasSound = post.media_type === 'video' || post.edit?.music;
+      if (!hasSound) return;
+      if (muted) {
+        setMuted(false);
+        // start sound inside the tap so iPhone allows it
+        const v = pm.current?.video, a = pm.current?.audio;
+        if (v && post.edit?.original !== false) v.muted = false;
+        v?.play().catch(() => {}); a?.play().catch(() => {});
+        setPaused(false);
+      } else if (post.media_type === 'video') setPaused(p => !p);
       setFlash(true); setTimeout(() => setFlash(false), 600);
     }, 280);
   }
@@ -91,12 +97,11 @@ function Slide({ post, update, muted, setMuted, onComments, onMore, me }) {
   const src = mediaUrl(post.media_key);
   return (
     <section className="slide" ref={ref} onClick={onTap}>
-      {post.media_type === 'video'
-        ? <video ref={vid} src={src} loop muted={muted} playsInline preload="metadata" />
-        : <img src={src} alt={post.caption || 'Craft photo'} />}
+      <PostMedia ref={pm} kind={post.media_type} src={src} poster={mediaUrl(post.thumb_key)} edit={post.edit || {}}
+        soundUrl={mediaUrl(post.sound_key)} playing={visible && !paused} muted={muted} />
 
       {hearts.map(h => <IconHeart key={h.id} className="big-heart" size={90} fill="currentColor" stroke={0} style={{ left: h.x, top: h.y }} />)}
-      {flash && <div className="flash">{muted ? <IconVolumeOff size={40} /> : vid.current?.paused ? <IconPlayerPause size={40} /> : <IconPlayerPlay size={40} />}</div>}
+      {flash && <div className="flash">{muted ? <IconVolumeOff size={40} /> : paused ? <IconPlayerPause size={40} /> : <IconPlayerPlay size={40} />}</div>}
 
       <div className="actions" onClick={e => e.stopPropagation()}>
         <div className="avatar-wrap">
@@ -113,8 +118,8 @@ function Slide({ post, update, muted, setMuted, onComments, onMore, me }) {
         </button>
         <button onClick={share} aria-label="Share"><IconShare3 size={34} />Share</button>
         <button onClick={() => onMore(post)} aria-label="More options"><IconDots size={30} /></button>
-        {post.media_type === 'video' && (
-          <button onClick={() => setMuted(!muted)} aria-label={muted ? 'Sound on' : 'Mute'}>
+        {(post.media_type === 'video' || post.edit?.music) && (
+          <button onClick={() => { setMuted(!muted); if (muted) pm.current?.play(); }} aria-label={muted ? 'Sound on' : 'Mute'}>
             {muted ? <IconVolumeOff size={26} /> : <IconVolume size={26} />}
           </button>
         )}
@@ -123,6 +128,9 @@ function Slide({ post, update, muted, setMuted, onComments, onMore, me }) {
       <div className="info" onClick={e => e.stopPropagation()}>
         <Link href={`/u/${post.username}`} className="user">@{post.username}</Link>
         {post.caption && <p className="caption">{post.caption.replace(/#[\w]+/g, '').trim()}</p>}
+        {post.edit?.music && (
+          <p className="music-tag"><IconMusic size={14} /> {post.edit.music.id === 'own' ? `Original sound · ${post.username}` : MUSIC.find(m => m.id === post.edit.music.id)?.name}</p>
+        )}
         {post.tags?.length > 0 && (
           <p className="tags">{post.tags.map(t => <Link key={t} href={`/discover?tag=${t}`}>#{t} </Link>)}</p>
         )}

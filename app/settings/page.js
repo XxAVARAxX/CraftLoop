@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { IconChevronLeft, IconCamera, IconDeviceMobile, IconMoon, IconSun, IconLogout, IconMail, IconPhone, IconBrandInstagram, IconWorld, IconBan, IconFileText, IconLock, IconUsers, IconShieldCheck, IconChevronRight } from '@tabler/icons-react';
 import Link from 'next/link';
 import Avatar from '@/components/Avatar';
+import AvatarCropper from '@/components/AvatarCropper';
 import Sheet from '@/components/Sheet';
 import { toast } from '@/components/Toast';
 import { api, useMe, refreshMe, applyTheme } from '@/lib/client';
@@ -17,6 +18,7 @@ export default function Settings() {
   const [busy, setBusy] = useState('');
   const [pw, setPw] = useState({ current: '', next: '' });
   const [del, setDel] = useState(null);
+  const [cropFile, setCropFile] = useState(null);
 
   useEffect(() => { if (loaded && !user) router.replace('/auth?next=/settings'); }, [loaded, user]);
   useEffect(() => { if (user && !f) setF({ display_name: user.display_name || '', username: user.username, bio: user.bio || '' }); }, [user]);
@@ -31,11 +33,17 @@ export default function Settings() {
     setBusy('');
   }
 
-  async function avatar(e) {
+  function avatar(e) {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
-    const form = new FormData(); form.append('file', file);
+    if (!file.type.startsWith('image/')) return toast('Choose a photo');
+    setCropFile(file);
+  }
+
+  async function uploadAvatar(blob) {
+    setCropFile(null);
+    const form = new FormData(); form.append('file', blob, 'avatar.jpg');
     setBusy('avatar');
     try { await api('/api/me/avatar', { method: 'POST', form }); await refreshMe(); toast('Photo updated'); }
     catch (err) { toast(err.message); }
@@ -135,6 +143,8 @@ export default function Settings() {
       <button className="menu-item" onClick={logout}><IconLogout size={22} /> Log out</button>
       <button className="menu-item danger" onClick={() => setDel('')}>Delete account</button>
       <p className="muted small center pad">CraftLoop</p>
+
+      {cropFile && <AvatarCropper file={cropFile} onCancel={() => setCropFile(null)} onDone={uploadAvatar} />}
 
       {del !== null && (
         <Sheet title="Delete account" onClose={() => { setDel(null); setMsg({}); }} height="auto">

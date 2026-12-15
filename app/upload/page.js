@@ -3,6 +3,9 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { IconX, IconRefresh, IconPhoto, IconChevronLeft, IconCameraOff, IconBolt, IconBoltOff, IconClock, IconAspectRatio } from '@tabler/icons-react';
 import { useMe, loginUrl } from '@/lib/client';
+import Editor, { captureFrame } from '@/components/Editor';
+import { filterCss } from '@/lib/edit';
+import PostMedia from '@/components/PostMedia';
 import { toast } from '@/components/Toast';
 
 const MAX_SEC = 60;
@@ -38,6 +41,8 @@ export default function Upload() {
   const [caption, setCaption] = useState('');
   const [progress, setProgress] = useState(null);
   const [error, setError] = useState('');
+  const [step, setStep] = useState('edit');
+  const [edited, setEdited] = useState(null); // { edit, ownSound, cover }
   const [lens, setLens] = useState('main');
   const [zoom, setZoom] = useState(1);
   const [caps, setCaps] = useState({ hw: null, ultraId: null, mainId: null, scanned: false });
@@ -74,15 +79,23 @@ export default function Upload() {
       if (!navigator.mediaDevices?.getUserMedia) { setCamError('This browser can’t open the camera. Choose from your gallery instead.'); return; }
       try {
         let s;
-        const { ultraId, mainId } = capsRef.current;
+        const { ultraId, mainId, frontId } = capsRef.current;
         const size = swapRef.current ? { width: { ideal: 1440 }, height: { ideal: 1920 } } : { width: { ideal: 1920 }, height: { ideal: 1440 } }; // full 4:3 sensor
-        const pickId = facing === 'environment' ? (lens === 'ultra' && ultraId ? ultraId : mainId) : null;
-        const video = pickId ? { deviceId: { exact: pickId }, ...size } : { facingMode: facing, ...size };
-        try { s = await navigator.mediaDevices.getUserMedia({ video, audio: true }); }
-        catch (e) {
-          if (e.name === 'NotAllowedError') throw e;
-          s = await navigator.mediaDevices.getUserMedia({ video, audio: false });
+        const pickId = facing === 'environment' ? (lens === 'ultra' && ultraId ? ultraId : mainId) : frontId;
+        // exact: a plain facingMode is only a wish, and Safari may pick the back camera for a better size match
+        const tries = [
+          pickId ? { deviceId: { exact: pickId }, ...size } : null,
+          { facingMode: { exact: facing }, ...size },
+          { facingMode: facing },
+        ].filter(Boolean);
+        for (const video of tries) {
+          try { s = await navigator.mediaDevices.getUserMedia({ video, audio: true }); break; }
+          catch (e) {
+            if (e.name === 'NotAllowedError') throw e;
+            try { s = await navigator.mediaDevices.getUserMedia({ video, audio: false }); break; } catch {}
+          }
         }
+        if (!s) throw new Error('No camera');
         if (cancelled) { s.getTracks().forEach(t => t.stop()); return; }
         const track = s.getVideoTracks()[0];
         let next = { ...capsRef.current };
@@ -163,8 +176,8 @@ export default function Upload() {
   async function pickBackCamera(openStream) {
     const devs = (await navigator.mediaDevices.enumerateDevices().catch(() => [])).filter(d => d.kind === 'videoinput');
     try {
-      if (location.search.includes('debug')) localStorage.removeItem('cl-cam2');
-      const saved = JSON.parse(localStorage.getItem('cl-cam2') || 'null');
+      if (location.search.includes('debug')) localStorage.removeItem('cl-cam3');
+      const saved = JSON.parse(localStorage.getItem('cl-cam3') || 'null');
       window.__camInfo = devs.map(d => d.label);
       if (saved && devs.some(d => d.deviceId === saved.mainId)) return saved;
     } catch {}
@@ -191,6 +204,8 @@ export default function Upload() {
     const isBack = i => i.c.facingMode?.length ? i.c.facingMode.includes('environment') : !FRONT.test(i.d.label);
     const back = infos.filter(isBack);
     const multi = back.filter(i => i.c.zoom && i.c.zoom.min < 1).sort((a, b) => b.c.zoom.max - a.c.zoom.max)[0];
+    const fronts = infos.filter(i => i.c.facingMode?.length ? i.c.facingMode.includes('user') : FRONT.test(i.d.label));
+    const front = fronts.sort((a, b) => (b.c.width?.max || 0) * (b.c.height?.max || 0) - (a.c.width?.max || 0) * (a.c.height?.max || 0))[0];
     let result;
     if (multi) result = { mainId: multi.d.deviceId, ultraId: null };
     else {
@@ -198,7 +213,8 @@ export default function Upload() {
       const main = back.find(i => !ULTRA.test(i.d.label) && !TELE.test(i.d.label) && !MULTI.test(i.d.label));
       result = { mainId: main?.d.deviceId || null, ultraId: ultra?.d.deviceId || null };
     }
-    try { if (result.mainId) localStorage.setItem('cl-cam2', JSON.stringify(result)); } catch {}
+    result.frontId = front?.d.deviceId || null;
+    try { if (result.mainId) localStorage.setItem('cl-cam3', JSON.stringify(result)); } catch {}
     window.__camInfo = infos.map(i => `${i.d.label || '?'} | ${i.c.facingMode?.join('/') || '-'} | zoom ${i.c.zoom ? i.c.zoom.min + '–' + i.c.zoom.max : 'none'} | ${i.c.width?.max || '?'}x${i.c.height?.max || '?'}${i.d.getCapabilities ? '' : ' (probed)'}`);
     return result;
   }
@@ -428,7 +444,18 @@ export default function Upload() {
 
   function retake() {
     if (media) URL.revokeObjectURL(media.url);
-    setMedia(null); setSecs(0); setError(''); setProgress(null);
+    if (edited?.cover?.url) URL.revokeObjectURL(edited.cover.url);
+    setMedia(null); setSecs(0); setError(''); setProgress(null); setEdited(null); setStep('edit');
+  }
+
+  async function toCompose({ edit, ownSound }) {
+    let cover = null;
+    if (media.kind === 'video') {
+      const blob = await captureFrame(media.url, edit.cover ?? 0).catch(() => null);
+      if (blob) cover = { blob, url: URL.createObjectURL(blob) };
+    }
+    setEdited({ edit, ownSound, cover });
+    setStep('compose');
   }
 
   function post(e) {
@@ -438,6 +465,9 @@ export default function Upload() {
     const ext = media.type.split('/')[1].replace('quicktime', 'mov').replace('jpeg', 'jpg');
     fd.append('file', media.blob, media.blob.name || `craft.${ext}`);
     fd.append('caption', caption);
+    fd.append('edit', JSON.stringify(edited?.edit || {}));
+    if (edited?.cover?.blob) fd.append('thumb', edited.cover.blob, 'cover.jpg');
+    if (edited?.edit?.music?.id === 'own' && edited.ownSound?.file) fd.append('sound', edited.ownSound.file, edited.ownSound.file.name);
     const xhr = new XMLHttpRequest();
     xhr.open('POST', '/api/posts');
     xhr.upload.onprogress = ev => ev.lengthComputable && setProgress(Math.round((ev.loaded / ev.total) * 100));
@@ -453,22 +483,30 @@ export default function Upload() {
 
   const input = <input ref={fileRef} type="file" accept="image/*,video/*" hidden onChange={onFile} />;
 
+  if (media && step === 'edit') return (
+    <Editor media={media} initial={edited} onBack={retake} onNext={toCompose} />
+  );
+
   if (media) return (
     <div className="compose">
       <div className="compose-top">
-        <button onClick={retake} aria-label="Back"><IconChevronLeft size={28} /></button>
+        <button onClick={() => setStep('edit')} aria-label="Back to editing"><IconChevronLeft size={28} /></button>
         <h1>New post</h1>
         <span style={{ width: 28 }} />
       </div>
-      <div className="compose-preview">
-        {media.kind === 'video' ? <video src={media.url} autoPlay loop muted playsInline /> : <img src={media.url} alt="Preview" />}
-      </div>
       <form onSubmit={post} className="compose-form">
-        <textarea className="input" rows={3} maxLength={2000} value={caption} onChange={e => setCaption(e.target.value)}
-          placeholder="Describe your craft. Add #tags like #pottery" />
+        <div className="compose-cover">
+          <div onClick={() => setStep('edit')}>
+            {media.kind === 'video'
+              ? (edited?.cover ? <img src={edited.cover.url} alt="Cover" style={{ filter: filterCss(edited.edit.filter) }} /> : null)
+              : <PostMedia kind="image" src={media.url} edit={edited?.edit || {}} playing={false} muted />}
+          </div>
+          <textarea className="input" rows={5} maxLength={2000} value={caption} onChange={e => setCaption(e.target.value)}
+            placeholder="Describe your craft. Add #tags like #pottery" />
+        </div>
         {error && <p className="error">{error}</p>}
         <div className="compose-actions">
-          <button type="button" className="btn ghost" onClick={retake} disabled={progress !== null}>Retake</button>
+          <button type="button" className="btn ghost" onClick={() => setStep('edit')} disabled={progress !== null}>Edit</button>
           <button className="btn" disabled={progress !== null}>{progress === null ? 'Post' : progress < 100 ? `Uploading ${progress}%` : 'Saving…'}</button>
         </div>
         {progress !== null && <div className="bar"><span style={{ width: progress + '%' }} /></div>}

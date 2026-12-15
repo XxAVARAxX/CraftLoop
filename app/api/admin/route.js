@@ -32,8 +32,8 @@ export async function POST(req) {
   const { action, type, id, owner } = await req.json();
   if (action === 'remove') {
     if (type === 'post') {
-      const [p] = await sql`delete from posts where id = ${id} returning media_key`;
-      if (p) await deleteUpload(p.media_key);
+      const [p] = await sql`delete from posts where id = ${id} returning media_key, thumb_key, sound_key`;
+      if (p) { await deleteUpload(p.media_key); await deleteUpload(p.thumb_key); await deleteUpload(p.sound_key); }
     }
     if (type === 'comment') await sql`delete from comments where id = ${id}`;
   }
