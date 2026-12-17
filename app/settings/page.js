@@ -1,7 +1,8 @@
 'use client';
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { IconUser, IconUserEdit, IconLayoutGrid, IconLanguage, IconMoon, IconShare3, IconBan, IconMail, IconUsers, IconFileText, IconLock, IconShieldCheck, IconLogout, IconCoin, IconCategory } from '@tabler/icons-react';
+import { IconUser, IconUserEdit, IconLayoutGrid, IconLanguage, IconMoon, IconShare3, IconBan, IconMail, IconUsers, IconFileText, IconLock, IconShieldCheck, IconLogout, IconCategory } from '@tabler/icons-react';
+import CoinIcon from '@/components/CoinIcon';
 import { SubPage, Group, Row } from '@/components/SettingsUI';
 import { toast } from '@/components/Toast';
 import { api, useMe } from '@/lib/client';
@@ -34,7 +35,7 @@ export default function Settings() {
         <Row icon={IconUser} label={t('account')} href="/settings/account" />
         <Row icon={IconUserEdit} label={t('editProfile')} href="/settings/profile" />
         <Row icon={IconCategory} label="Your crafts" value={user.categories?.length ? `${user.categories.length} chosen` : null} href="/settings/categories" />
-        <Row icon={IconCoin} label="Wallet" value={`${user.coins ?? 0} coins`} href="/settings/wallet" />
+        <Row icon={CoinIcon} label="Wallet" value={`${user.coins ?? 0} coins`} href="/settings/wallet" />
         <Row icon={IconShare3} label={t('shareProfile')} onClick={share} />
       </Group>
 

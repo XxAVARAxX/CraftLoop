@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { IconGift } from '@tabler/icons-react';
 import { api, fmt, refreshMe } from '@/lib/client';
+import { usd } from './CoinIcon';
 
 // The gift box shown in comments. Everyone sees that a gift was sent; only the
 // sender and the receiver can see what's inside, and the receiver opens it.
@@ -19,8 +20,8 @@ export default function GiftBox({ gift, from }) {
   }
 
   let line;
-  if (g.mine) line = `You sent ${fmt(g.amount)} coins`;
-  else if (g.forMe) line = g.opened ? `+${fmt(g.amount)} coins for you` : 'A gift for you. Tap to open';
+  if (g.mine) line = `You sent ${fmt(g.amount)} coins (${usd(g.amount)})`;
+  else if (g.forMe) line = g.opened ? `+${fmt(g.amount)} coins for you (${usd(g.amount)})` : 'A gift for you. Tap to open';
   else line = `A gift for @${g.to}`;
 
   return (

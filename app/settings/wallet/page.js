@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { IconArrowDownLeft, IconArrowUpRight } from '@tabler/icons-react';
 import { SubPage, Group } from '@/components/SettingsUI';
 import Avatar from '@/components/Avatar';
+import CoinIcon, { usd } from '@/components/CoinIcon';
 import { useFetch, fmt, ago } from '@/lib/client';
 
 export default function Wallet() {
@@ -10,12 +11,12 @@ export default function Wallet() {
   return (
     <SubPage title="Wallet">
       {!data ? <div className="spinner" /> : <>
-        <div className="wallet-hero"><b>{fmt(data.coins)}</b>coins</div>
+        <div className="wallet-hero"><CoinIcon size={30} stroke={2.4} /><b>{fmt(data.coins)}</b>coins · worth {usd(data.coins)}</div>
         <div className="wallet-stats">
-          <div><b>{fmt(data.received)}</b><span className="muted small">Received in gifts</span></div>
-          <div><b>{fmt(data.sent)}</b><span className="muted small">Sent as gifts</span></div>
+          <div><b>{fmt(data.received)}</b><span className="muted small">Received ({usd(data.received)})</span></div>
+          <div><b>{fmt(data.sent)}</b><span className="muted small">Sent ({usd(data.sent)})</span></div>
         </div>
-        <Group title="History" note="Every new account starts with 100 welcome coins. Buying more coins and cashing out are coming soon.">
+        <Group title="History" note="10 coins = $1. Buying coins and cashing out are coming soon.">
           {data.history.length ? data.history.map(h => (
             <Link key={h.id} href={h.post_id ? `/p/${h.post_id}` : `/u/${h.username}`} className="set-row">
               <Avatar user={h} size={36} />
