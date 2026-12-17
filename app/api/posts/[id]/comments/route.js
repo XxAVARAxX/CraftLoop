@@ -7,10 +7,22 @@ export async function GET(req, { params }) {
   const me = await currentUser();
   const { id } = await params;
   const m = me?.id || 0;
-  return json(await sql`select c.id, c.body, c.created_at, u.username, u.avatar_key, u.id as user_id
-    from comments c join users u on u.id = c.user_id where c.post_id = ${id} and not coalesce(u.banned, false)
+  const rows = await sql`select c.id, c.body, c.created_at, u.username, u.avatar_key, u.id as user_id,
+      g.id as gift_id, g.amount as gift_amount, g.opened_at as gift_opened, g.sender_id, g.receiver_id, ru.username as gift_to
+    from comments c join users u on u.id = c.user_id
+      left join gifts g on g.id = c.gift_id left join users ru on ru.id = g.receiver_id
+    where c.post_id = ${id} and not coalesce(u.banned, false)
       and u.id not in (select blocked_id from blocks where blocker_id = ${m} union select blocker_id from blocks where blocked_id = ${m})
-    order by c.created_at asc limit 300`);
+    order by c.created_at asc limit 300`;
+  // The amount stays secret: only the sender and the receiver get it
+  return json(rows.map(({ gift_id, gift_amount, gift_opened, sender_id, receiver_id, gift_to, ...c }) => ({
+    ...c,
+    gift: gift_id ? {
+      id: gift_id, to: gift_to, opened: !!gift_opened,
+      mine: m === sender_id, forMe: m === receiver_id,
+      amount: m === sender_id || (m === receiver_id && gift_opened) ? gift_amount : null,
+    } : null,
+  })));
 }
 
 export async function POST(req, { params }) {

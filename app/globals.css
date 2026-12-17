@@ -383,3 +383,38 @@ h1 { font-size: 24px; } h2 { font-size: 18px; }
 .mp-row input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--brand); flex: none; }
 .mp-row .row-text small { color: var(--muted); font-size: 13px; }
 .radio-row input { width: 22px; height: 22px; accent-color: var(--brand); }
+
+/* Gifts */
+.gift-btn { color: #fff; background: var(--grad); width: 40px; height: 40px; }
+.giftbox { display: flex; align-items: center; gap: 12px; width: 100%; max-width: 300px; margin: 4px 0; padding: 10px 12px; border-radius: 14px; text-align: start;
+  background: linear-gradient(135deg, rgba(255,107,61,.14), rgba(61,214,196,.14)); border: 1px solid rgba(255,107,61,.35); color: var(--text); }
+.giftbox:disabled { opacity: 1; cursor: default; }
+.giftbox-ic { width: 44px; height: 44px; border-radius: 12px; background: var(--grad); color: #fff; display: grid; place-items: center; flex: none; }
+.giftbox-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.giftbox-text b { font-size: 14px; } .giftbox-text small { font-size: 13px; color: var(--muted); }
+.giftbox.closed .giftbox-ic { animation: wiggle 1.6s ease-in-out infinite; }
+.giftbox.closed small { color: var(--brand); font-weight: 700; }
+.giftbox.opening .giftbox-ic { animation: burst .7s ease-out forwards; }
+@keyframes wiggle { 0%, 70%, 100% { transform: rotate(0) } 75% { transform: rotate(-12deg) } 85% { transform: rotate(10deg) } 95% { transform: rotate(-6deg) } }
+@keyframes burst { 40% { transform: scale(1.35) rotate(-8deg) } 100% { transform: scale(1) } }
+.gift-balance { display: flex; align-items: center; gap: 6px; font-size: 14px; margin-bottom: 12px; }
+.gift-balance a { margin-inline-start: auto; color: var(--brand); font-weight: 700; }
+.gift-amounts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+.gift-amounts button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 6px; border-radius: 14px; border: 2px solid var(--line); background: var(--surface2); }
+.gift-amounts button svg { color: var(--brand); }
+.gift-amounts button b { font-size: 18px; } .gift-amounts button small { font-size: 12px; color: var(--muted); }
+.gift-amounts button.on { border-color: var(--brand); background: rgba(255,107,61,.12); }
+.wallet-hero { text-align: center; padding: 22px 16px; border-radius: 18px; background: var(--grad); color: #fff; margin-bottom: 18px; }
+.wallet-hero b { font-size: 40px; display: block; line-height: 1.1; }
+.wallet-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 18px; }
+.wallet-stats div { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
+.wallet-stats b { font-size: 20px; display: block; }
+.act-ic.gift { background: var(--grad); }
+.catpick section { margin-bottom: 16px; }
+.catpick h3 { font-size: 13px; color: var(--muted); font-weight: 600; margin: 0 2px 8px; }
+.catpick-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.catpick-chips .chip { display: inline-flex; align-items: center; gap: 4px; min-height: 38px; }
+.sticky-save { position: sticky; bottom: calc(env(safe-area-inset-bottom, 0px) + 10px); padding-top: 10px; }
+.profile-cats { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 4px 0 8px; }
+.profile-cats a { font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 99px; background: rgba(255,107,61,.12); color: var(--brand); }
+.compose-cat { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px 14px; padding: 0 16px; }

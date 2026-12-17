@@ -5,7 +5,7 @@ import { IconHome, IconCompass, IconPlus, IconMessage, IconUser } from '@tabler/
 import { useMe } from '@/lib/client';
 import { useT } from '@/lib/i18n';
 
-const HIDE = [/^\/upload/, /^\/auth/, /^\/inbox\/.+/, /^\/settings/];
+const HIDE = [/^\/upload/, /^\/auth/, /^\/inbox\/.+/, /^\/settings/, /^\/welcome/];
 
 export default function BottomNav() {
   const path = usePathname();

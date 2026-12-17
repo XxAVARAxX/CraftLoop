@@ -22,7 +22,7 @@ export default function Auth() {
       if (mode === 'signup') await api('/api/auth/signup', { method: 'POST', body: { email: f.email, username: f.username, password: f.password, agree: f.agree } });
       else await api('/api/auth/login', { method: 'POST', body: { login: f.login, password: f.password } });
       await refreshMe();
-      router.replace(next);
+      router.replace(mode === 'signup' ? '/welcome?next=' + encodeURIComponent(next) : next);
     } catch (e2) { setErr({ text: e2.message, field: e2.data?.field }); setBusy(false); }
   }
 

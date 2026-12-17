@@ -10,6 +10,7 @@ import PostGrid from './PostGrid';
 import { toast } from './Toast';
 import { api, useFetch, useMe, fmt, loginUrl } from '@/lib/client';
 import { useT } from '@/lib/i18n';
+import { categoryName } from '@/lib/categories';
 import { IconBrandInstagram, IconBrandTiktok, IconBrandYoutube, IconBrandFacebook, IconBrandX, IconBrandPinterest, IconBrandEtsy, IconLink } from '@tabler/icons-react';
 
 export default function ProfileView({ username, self }) {
@@ -101,6 +102,9 @@ export default function ProfileView({ username, self }) {
             </>
           )}
         </div>
+        {p.categories?.length > 0 && (
+          <div className="profile-cats">{p.categories.map(c => <Link key={c} href={`/discover?category=${c}`}>{categoryName(c)}</Link>)}</div>
+        )}
         {p.bio && <p className="bio">{p.bio}</p>}
         {p.links?.length > 0 && (
           <div className="profile-links">

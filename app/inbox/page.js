@@ -2,14 +2,14 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { IconEdit, IconHeart, IconMessageCircle, IconUserPlus } from '@tabler/icons-react';
+import { IconEdit, IconHeart, IconMessageCircle, IconUserPlus, IconGift } from '@tabler/icons-react';
 import Avatar from '@/components/Avatar';
 import UserRow from '@/components/UserRow';
 import Sheet from '@/components/Sheet';
 import { api, useMe, useFetch, ago, loginUrl, refreshMe } from '@/lib/client';
 
-const ICON = { like: IconHeart, comment: IconMessageCircle, follow: IconUserPlus };
-const TEXT = { like: 'liked your post', comment: 'commented:', follow: 'started following you' };
+const ICON = { like: IconHeart, comment: IconMessageCircle, follow: IconUserPlus, gift: IconGift };
+const TEXT = { like: 'liked your post', comment: 'commented:', follow: 'started following you', gift: 'sent you a gift' };
 
 export default function Inbox() {
   const router = useRouter();

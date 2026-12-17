@@ -6,6 +6,9 @@ import { useMe, loginUrl } from '@/lib/client';
 import { useT } from '@/lib/i18n';
 import Editor, { captureFrame } from '@/components/Editor';
 import { filterCss } from '@/lib/edit';
+import { categoryName } from '@/lib/categories';
+import CategoryPicker from '@/components/CategoryPicker';
+import Sheet from '@/components/Sheet';
 import PostMedia from '@/components/PostMedia';
 import { toast } from '@/components/Toast';
 
@@ -44,6 +47,8 @@ export default function Upload() {
   const [progress, setProgress] = useState(null);
   const [error, setError] = useState('');
   const [step, setStep] = useState('edit');
+  const [category, setCategory] = useState(null);
+  const [catSheet, setCatSheet] = useState(false);
   const [edited, setEdited] = useState(null); // { edit, ownSound, cover }
   const [lens, setLens] = useState('main');
   const [zoom, setZoom] = useState(1);
@@ -467,6 +472,7 @@ export default function Upload() {
     const ext = media.type.split('/')[1].replace('quicktime', 'mov').replace('jpeg', 'jpg');
     fd.append('file', media.blob, media.blob.name || `craft.${ext}`);
     fd.append('caption', caption);
+    if (category) fd.append('category', category);
     fd.append('edit', JSON.stringify(edited?.edit || {}));
     if (edited?.cover?.blob) fd.append('thumb', edited.cover.blob, 'cover.jpg');
     if (edited?.edit?.music?.id === 'own' && edited.ownSound?.file) fd.append('sound', edited.ownSound.file, edited.ownSound.file.name);
@@ -506,6 +512,13 @@ export default function Upload() {
           <textarea className="input" rows={5} maxLength={2000} value={caption} onChange={e => setCaption(e.target.value)}
             placeholder="Describe your craft. Add #tags like #pottery" />
         </div>
+        <p className="label" style={{ marginBottom: 8 }}>Category</p>
+        <div className="compose-cat">
+          {[...new Set([...(category ? [category] : []), ...(user?.categories || [])])].map(c => (
+            <button type="button" key={c} className={`chip ${category === c ? 'on' : ''}`} onClick={() => setCategory(category === c ? null : c)}>{categoryName(c)}</button>
+          ))}
+          <button type="button" className="chip" onClick={() => setCatSheet(true)}>{user?.categories?.length ? 'More…' : 'Choose a category'}</button>
+        </div>
         {error && <p className="error">{error}</p>}
         <div className="compose-actions">
           <button type="button" className="btn ghost" onClick={() => setStep('edit')} disabled={progress !== null}>Edit</button>
@@ -514,6 +527,11 @@ export default function Upload() {
         {progress !== null && <div className="bar"><span style={{ width: progress + '%' }} /></div>}
       </form>
       {input}
+      {catSheet && (
+        <Sheet title="Category" onClose={() => setCatSheet(false)} height="85dvh">
+          <div className="list"><CategoryPicker multiple={false} value={category} onChange={c => { setCategory(c); setCatSheet(false); }} /></div>
+        </Sheet>
+      )}
     </div>
   );
 

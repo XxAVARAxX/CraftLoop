@@ -1,5 +1,6 @@
 import { sql } from '@/lib/db';
 import { currentUser, endSession, checkPassword, USERNAME_RE, json, needLogin } from '@/lib/auth';
+import { CATEGORY_IDS } from '@/lib/categories';
 
 export async function PATCH(req) {
   const me = await currentUser();
@@ -32,7 +33,8 @@ export async function PATCH(req) {
       links.push({ label: String(l.label || '').trim().slice(0, 30), url: url.slice(0, 300) });
     }
   }
-  await sql`update users set username = ${username}, display_name = ${display}, bio = ${bio}, theme = ${theme}, lang = ${lang}, phone = ${phone}, links = ${JSON.stringify(links)}::jsonb where id = ${me.id}`;
+  const categories = Array.isArray(b.categories) ? [...new Set(b.categories.filter(c => CATEGORY_IDS.has(c)))].slice(0, 15) : me.categories || [];
+  await sql`update users set categories = ${categories}, username = ${username}, display_name = ${display}, bio = ${bio}, theme = ${theme}, lang = ${lang}, phone = ${phone}, links = ${JSON.stringify(links)}::jsonb where id = ${me.id}`;
   return json({ ok: true });
 }
 
