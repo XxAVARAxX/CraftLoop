@@ -2,7 +2,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { IconCut, IconLetterT, IconMusic, IconColorFilter, IconGauge, IconPhoto, IconChevronLeft, IconTrash, IconPlayerPlay, IconPlayerPause, IconUpload, IconMusicOff, IconCheck } from '@tabler/icons-react';
 import PostMedia from './PostMedia';
-import { FILTERS, MUSIC, SPEEDS, TEXT_COLORS, TEXT_STYLES, filterCss } from '@/lib/edit';
+import { FILTERS, SPEEDS, TEXT_COLORS, TEXT_STYLES, filterCss, musicInfo } from '@/lib/edit';
+import MusicPicker from './MusicPicker';
 
 const MAX_LEN = 60;
 const fmtT = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -50,12 +51,10 @@ export default function Editor({ media, initial, onBack, onNext }) {
   const [sel, setSel] = useState(null);
   const [draft, setDraft] = useState(null); // text being written: { i, t, color, style, size }
   const [ownSound, setOwnSound] = useState(initial?.ownSound || null); // { file, url, name }
-  const [preview, setPreview] = useState(null);
   const pm = useRef(null);
   const stage = useRef(null);
   const drag = useRef(null);
   const previewAudio = useRef(null);
-  const soundInput = useRef(null);
 
   useEffect(() => {
     if (!isVideo) return;
@@ -128,22 +127,7 @@ export default function Editor({ media, initial, onBack, onNext }) {
     setDraft(null); setSel(null);
   }
 
-  function playPreview(id, url) {
-    const a = previewAudio.current || (previewAudio.current = new Audio());
-    if (preview === id) { a.pause(); setPreview(null); return; }
-    a.src = url; a.currentTime = 0; a.play().catch(() => {});
-    setPreview(id);
-  }
-
-  function pickMusic(id) {
-    previewAudio.current?.pause(); setPreview(null);
-    set({ music: id ? { id, vol: edit.music?.vol ?? 0.8 } : undefined });
-  }
-
-  function onSoundFile(e) {
-    const f = e.target.files?.[0];
-    e.target.value = '';
-    if (!f) return;
+  function takeOwnFile(f) {
     if (!/^(audio|video)\//.test(f.type) || f.size > 20 * 1024 * 1024) return alert('Choose an audio file up to 20 MB');
     if (ownSound) URL.revokeObjectURL(ownSound.url);
     setOwnSound({ file: f, url: URL.createObjectURL(f), name: f.name.replace(/\.[^.]+$/, '') });
@@ -184,7 +168,7 @@ export default function Editor({ media, initial, onBack, onNext }) {
 
       <div className="ed-top">
         <button onClick={onBack} aria-label="Back"><IconChevronLeft size={30} /></button>
-        {edit.music && <span className="ed-music"><IconMusic size={14} /> {edit.music.id === 'own' ? ownSound?.name || 'Your sound' : MUSIC.find(m => m.id === edit.music.id)?.name}</span>}
+        {edit.music && <span className="ed-music"><IconMusic size={14} /> {edit.music.id === 'own' ? ownSound?.name || 'Your sound' : musicInfo(edit.music)?.title}</span>}
         <span style={{ width: 30 }} />
       </div>
 
@@ -223,19 +207,8 @@ export default function Editor({ media, initial, onBack, onNext }) {
 
           {panel === 'sound' && (
             <div className="ed-list">
-              <button className={`ed-row ${!edit.music ? 'on' : ''}`} onClick={() => pickMusic(null)}><IconMusicOff size={22} /><span>No music</span></button>
-              <button className={`ed-row ${edit.music?.id === 'own' ? 'on' : ''}`} onClick={() => soundInput.current.click()}>
-                <IconUpload size={22} /><span>{ownSound ? ownSound.name : 'Use your own sound'}<small>From your files</small></span>
-              </button>
-              {MUSIC.map(m => (
-                <div key={m.id} className={`ed-row ${edit.music?.id === m.id ? 'on' : ''}`} onClick={() => pickMusic(m.id)} role="button" tabIndex={0}>
-                  <button className="ed-play" onClick={e => { e.stopPropagation(); playPreview(m.id, `/music/${m.id}.mp3`); }} aria-label={`Preview ${m.name}`}>
-                    {preview === m.id ? <IconPlayerPause size={18} /> : <IconPlayerPlay size={18} />}
-                  </button>
-                  <span>{m.name}<small>{m.mood}</small></span>
-                </div>
-              ))}
-              <input ref={soundInput} type="file" accept="audio/*" hidden onChange={onSoundFile} />
+              <MusicPicker value={edit.music} ownName={ownSound?.name} soundUrl={ownSound?.url}
+                onPick={m => set({ music: m || undefined })} onOwnFile={takeOwnFile} />
               {edit.music && (
                 <label className="ed-slider">Music volume
                   <input type="range" min="0" max="1" step="0.05" value={edit.music.vol} onChange={e => set({ music: { ...edit.music, vol: Number(e.target.value) } })} />

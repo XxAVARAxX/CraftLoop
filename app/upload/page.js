@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { IconX, IconRefresh, IconPhoto, IconChevronLeft, IconCameraOff, IconBolt, IconBoltOff, IconClock, IconAspectRatio } from '@tabler/icons-react';
+import { IconX, IconRefresh, IconPhoto, IconChevronLeft, IconCameraOff, IconBolt, IconBoltOff, IconClock, IconAspectRatio, IconMusic } from '@tabler/icons-react';
 import { useMe, loginUrl } from '@/lib/client';
 import { useT } from '@/lib/i18n';
 import Editor, { captureFrame } from '@/components/Editor';
@@ -58,6 +58,11 @@ export default function Upload() {
   const [flash, setFlash] = useState(false);
   const [timer, setTimer] = useState(0);
   const [ratio, setRatio] = useState('9:16');
+  const [chosenSound, setChosenSound] = useState(null); // sound picked with "Use this sound"
+  useEffect(() => {
+    try { const m = JSON.parse(sessionStorage.getItem('meko-sound') || 'null'); if (m?.id) setChosenSound(m); } catch {}
+    sessionStorage.removeItem('meko-sound');
+  }, []);
   const [count, setCount] = useState(0);
   const [white, setWhite] = useState(false);
   const countRef = useRef(null);
@@ -492,7 +497,7 @@ export default function Upload() {
   const input = <input ref={fileRef} type="file" accept="image/*,video/*" hidden onChange={onFile} />;
 
   if (media && step === 'edit') return (
-    <Editor media={media} initial={edited} onBack={retake} onNext={toCompose} />
+    <Editor media={media} initial={edited || (chosenSound ? { edit: { texts: [], original: true, music: { vol: 0.8, ...chosenSound } } } : null)} onBack={retake} onNext={toCompose} />
   );
 
   if (media) return (
@@ -565,7 +570,8 @@ export default function Upload() {
 
       <div className="cam-top">
         <button onClick={() => { stop(); router.back(); }} aria-label="Close"><IconX size={30} /></button>
-        {recording && <span className="rec-time">{Math.floor(secs)}s / {MAX_SEC}s</span>}
+        {recording ? <span className="rec-time">{Math.floor(secs)}s / {MAX_SEC}s</span>
+          : chosenSound ? <button className="cam-sound" onClick={() => setChosenSound(null)} aria-label="Remove sound"><IconMusic size={14} /> {chosenSound.title} <IconX size={14} /></button> : null}
         <span style={{ width: 30 }} />
       </div>
 

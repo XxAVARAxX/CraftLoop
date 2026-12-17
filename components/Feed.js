@@ -10,7 +10,9 @@ import ReportSheet from './ReportSheet';
 import { toast } from './Toast';
 import { api, useMe, fmt, mediaUrl, loginUrl } from '@/lib/client';
 import PostMedia from './PostMedia';
-import { MUSIC } from '@/lib/edit';
+import { musicInfo, soundId } from '@/lib/edit';
+import SoundSheet from './SoundSheet';
+import { IconMusicCog } from '@tabler/icons-react';
 
 function Slide({ post, update, muted, setMuted, onComments, onMore, me }) {
   const ref = useRef(null);
@@ -95,8 +97,10 @@ function Slide({ post, update, muted, setMuted, onComments, onMore, me }) {
   }
 
   const src = mediaUrl(post.media_key);
+  const sid = soundId(post);
+  const info = musicInfo(post.edit?.music, post.username) || { title: 'Original sound', artist: '@' + post.username };
   return (
-    <section className="slide" ref={ref} onClick={onTap}>
+    <section className={`slide ${visible && !paused && !muted ? 'playing' : ''}`} ref={ref} onClick={onTap}>
       <PostMedia ref={pm} kind={post.media_type} src={src} poster={mediaUrl(post.thumb_key)} edit={post.edit || {}}
         soundUrl={mediaUrl(post.sound_key)} playing={visible && !paused} muted={muted} />
 
@@ -123,13 +127,14 @@ function Slide({ post, update, muted, setMuted, onComments, onMore, me }) {
             {muted ? <IconVolumeOff size={26} /> : <IconVolume size={26} />}
           </button>
         )}
+        {sid && <Link href={`/sound/${encodeURIComponent(sid)}`} className="disc" aria-label="Sound">{info.cover ? <img src={info.cover} alt="" /> : <span className="disc-in" />}</Link>}
       </div>
 
       <div className="info" onClick={e => e.stopPropagation()}>
         <Link href={`/u/${post.username}`} className="user">@{post.username}</Link>
         {post.caption && <p className="caption">{post.caption.replace(/#[\w]+/g, '').trim()}</p>}
-        {post.edit?.music && (
-          <p className="music-tag"><IconMusic size={14} /> {post.edit.music.id === 'own' ? `Original sound · ${post.username}` : MUSIC.find(m => m.id === post.edit.music.id)?.name}</p>
+        {sid && (
+          <p className="music-tag"><Link href={`/sound/${encodeURIComponent(sid)}`}><IconMusic size={14} /> {info.title}{info.artist ? ` · ${info.artist}` : ''}</Link></p>
         )}
         {post.tags?.length > 0 && (
           <p className="tags">{post.tags.map(t => <Link key={t} href={`/discover?tag=${t}`}>#{t} </Link>)}</p>
@@ -147,6 +152,7 @@ export default function Feed({ posts, setPosts, startId, empty }) {
   const [comments, setComments] = useState(null);
   const [more, setMore] = useState(null);
   const [report, setReport] = useState(null);
+  const [soundFor, setSoundFor] = useState(null);
 
   useEffect(() => {
     if (!startId || !posts?.length) return;
@@ -188,7 +194,10 @@ export default function Feed({ posts, setPosts, startId, empty }) {
       {more && (
         <Sheet title="Options" onClose={() => setMore(null)} height="auto">
           {user?.id === more.user_id
-            ? <button className="menu-item danger" onClick={() => remove(more)}><IconTrash size={22} /> Delete post</button>
+            ? <>
+                <button className="menu-item" onClick={() => { setSoundFor(more); setMore(null); }}><IconMusicCog size={22} /> Edit sound</button>
+                <button className="menu-item danger" onClick={() => remove(more)}><IconTrash size={22} /> Delete post</button>
+              </>
             : <>
                 <button className="menu-item danger" onClick={() => { if (!user) return router.push(loginUrl()); setReport(more); setMore(null); }}><IconFlag size={22} /> Report post</button>
                 <button className="menu-item" onClick={() => block(more)}><IconBan size={22} /> Block @{more.username}</button>
@@ -196,6 +205,7 @@ export default function Feed({ posts, setPosts, startId, empty }) {
         </Sheet>
       )}
       {report && <ReportSheet type="post" id={report.id} onClose={() => setReport(null)} />}
+      {soundFor && <SoundSheet post={soundFor} onClose={() => setSoundFor(null)} onSaved={d => update(soundFor.id, { edit: d.edit, sound_key: d.sound_key })} />}
     </>
   );
 }
