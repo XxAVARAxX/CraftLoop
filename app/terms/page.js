@@ -17,6 +17,8 @@ export default function Terms() {
       <h2>Deleting your account</h2>
       <p>You can delete your account at any time in Settings. Your posts, comments, likes and messages are deleted with it.</p>
       <h2>The service</h2>
+      <h2>Coins and gifts</h2>
+      <p>You can buy coins in packs (10 coins = $1) and send them to creators as gifts. Coins have no cash value outside Meko, can’t be transferred except as gifts, and purchases are final unless the law where you live says otherwise. Payments are handled by Stripe; we never see your full card details.</p>
       <p>Meko is offered as it is. We work to keep it running and safe but can’t promise it will always be available or free of errors. We may change features or these terms; if the changes are important, we’ll tell you in the app.</p>
       <h2>Contact</h2>
       <p>Ryadh Ben Amor (Meko), Aachen, Germany. Email <a href="mailto:ryadh.benamor@gmail.com">ryadh.benamor@gmail.com</a>, phone <a href="tel:+4917624609121">+49 176 24609121</a>.</p>

@@ -1,4 +1,5 @@
 import { sql } from '@/lib/db';
+import { PACKS } from '@/lib/payments';
 import { currentUser, json, needLogin } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
@@ -14,5 +15,7 @@ export async function GET() {
       u.username, u.avatar_key, u.display_name
     from gifts g left join users u on u.id = case when g.sender_id = ${me.id} then g.receiver_id else g.sender_id end
     where g.sender_id = ${me.id} or g.receiver_id = ${me.id} order by g.created_at desc limit 100`;
-  return json({ coins: u.coins, ...t, history });
+  const bought = await sql`select session_id as id, coins as amount, created_at, 'bought' as dir from coin_purchases where user_id = ${me.id} order by created_at desc limit 50`;
+  const all = [...history, ...bought].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+  return json({ coins: u.coins, ...t, history: all, packs: PACKS, canBuy: !!process.env.STRIPE_SECRET_KEY });
 }
