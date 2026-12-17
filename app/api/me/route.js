@@ -14,7 +14,25 @@ export async function PATCH(req) {
   const display = b.display_name !== undefined ? String(b.display_name).trim().slice(0, 40) : me.display_name;
   const bio = b.bio !== undefined ? String(b.bio).slice(0, 160) : me.bio;
   const theme = ['system', 'dark', 'light'].includes(b.theme) ? b.theme : me.theme;
-  await sql`update users set username = ${username}, display_name = ${display}, bio = ${bio}, theme = ${theme} where id = ${me.id}`;
+  const lang = ['en', 'de', 'ar', 'fr'].includes(b.lang) ? b.lang : me.lang || 'en';
+  let phone = me.phone;
+  if (b.phone !== undefined) {
+    phone = String(b.phone).replace(/[^\d+]/g, '').slice(0, 20) || null;
+    if (phone && !/^\+?\d{6,18}$/.test(phone)) return json({ error: 'Enter a valid phone number, like +49 176 1234567' }, 400);
+  }
+  let links = me.links || [];
+  if (Array.isArray(b.links)) {
+    links = [];
+    for (const l of b.links.slice(0, 5)) {
+      let url = String(l.url || '').trim();
+      if (!url) continue;
+      if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+      try { const u = new URL(url); if (!/^https?:$/.test(u.protocol)) throw 0; url = u.toString(); }
+      catch { return json({ error: `This link doesn’t look right: ${l.url}` }, 400); }
+      links.push({ label: String(l.label || '').trim().slice(0, 30), url: url.slice(0, 300) });
+    }
+  }
+  await sql`update users set username = ${username}, display_name = ${display}, bio = ${bio}, theme = ${theme}, lang = ${lang}, phone = ${phone}, links = ${JSON.stringify(links)}::jsonb where id = ${me.id}`;
   return json({ ok: true });
 }
 

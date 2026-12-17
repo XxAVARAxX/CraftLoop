@@ -7,7 +7,7 @@ export async function GET(req, { params }) {
   const me = await currentUser();
   const { username } = await params;
   const [u] = await sql`
-    select u.id, u.username, u.display_name, u.bio, u.avatar_key,
+    select u.id, u.username, u.display_name, u.bio, u.avatar_key, u.links,
       (select count(*)::int from follows where following_id = u.id) as followers,
       (select count(*)::int from follows where follower_id = u.id) as following,
       (select count(*)::int from likes l join posts p on p.id = l.post_id where p.user_id = u.id) as likes,

@@ -4,9 +4,11 @@ import Link from 'next/link';
 import { IconSearch } from '@tabler/icons-react';
 import Feed from '@/components/Feed';
 import { api, useMe } from '@/lib/client';
+import { useT } from '@/lib/i18n';
 
 export default function Home() {
   const { user, loaded } = useMe();
+  const t = useT();
   const [tab, setTab] = useState('foryou');
   const [posts, setPosts] = useState(null);
 
@@ -25,8 +27,8 @@ export default function Home() {
   return (
     <>
       <div className="top-tabs">
-        <button className={tab === 'following' ? 'active' : ''} onClick={() => setTab('following')}>Following</button>
-        <button className={tab === 'foryou' ? 'active' : ''} onClick={() => setTab('foryou')}>For You</button>
+        <button className={tab === 'following' ? 'active' : ''} onClick={() => setTab('following')}>{t('following')}</button>
+        <button className={tab === 'foryou' ? 'active' : ''} onClick={() => setTab('foryou')}>{t('forYou')}</button>
         <Link href="/discover" className="search" aria-label="Search"><IconSearch size={24} /></Link>
       </div>
       <Feed key={tab} posts={posts} setPosts={setPosts} empty={empty} />

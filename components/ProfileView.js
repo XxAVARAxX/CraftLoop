@@ -9,10 +9,13 @@ import Avatar from './Avatar';
 import PostGrid from './PostGrid';
 import { toast } from './Toast';
 import { api, useFetch, useMe, fmt, loginUrl } from '@/lib/client';
+import { useT } from '@/lib/i18n';
+import { IconBrandInstagram, IconBrandTiktok, IconBrandYoutube, IconBrandFacebook, IconBrandX, IconBrandPinterest, IconBrandEtsy, IconLink } from '@tabler/icons-react';
 
 export default function ProfileView({ username, self }) {
   const router = useRouter();
   const { user } = useMe();
+  const t = useT();
   const { data: p, setData, error } = useFetch(`/api/users/${username}`);
   const [tab, setTab] = useState('posts');
   const [posts, setPosts] = useState(null);
@@ -78,27 +81,37 @@ export default function ProfileView({ username, self }) {
         <Avatar user={p} size={96} />
         <p className="handle">@{p.username}</p>
         <div className="stats">
-          <Link href={`/u/${p.username}/following`}><b>{fmt(p.following)}</b><span>Following</span></Link>
-          <Link href={`/u/${p.username}/followers`}><b>{fmt(p.followers)}</b><span>Followers</span></Link>
-          <div><b>{fmt(p.likes)}</b><span>Likes</span></div>
+          <Link href={`/u/${p.username}/following`}><b>{fmt(p.following)}</b><span>{t('following')}</span></Link>
+          <Link href={`/u/${p.username}/followers`}><b>{fmt(p.followers)}</b><span>{t('followers')}</span></Link>
+          <div><b>{fmt(p.likes)}</b><span>{t('likes')}</span></div>
         </div>
         <div className="profile-actions">
           {isMe ? (
             <>
-              <Link className="btn ghost" href="/settings">Edit profile</Link>
+              <Link className="btn ghost" href="/settings/profile">{t('editProfile')}</Link>
               <button className="btn ghost" onClick={share} aria-label="Share profile"><IconShare3 size={20} /></button>
             </>
           ) : (
             <>
               <button className={`btn ${p.is_following ? 'ghost' : ''}`} onClick={follow}>
-                {p.is_following ? 'Following' : p.follows_you ? 'Follow back' : 'Follow'}
+                {p.is_following ? t('following') : p.follows_you ? 'Follow back' : t('follow')}
               </button>
-              <Link className="btn ghost" href={user ? `/inbox/${p.username}` : '/auth?next=' + encodeURIComponent(`/inbox/${p.username}`)}>Message</Link>
+              <Link className="btn ghost" href={user ? `/inbox/${p.username}` : '/auth?next=' + encodeURIComponent(`/inbox/${p.username}`)}>{t('message')}</Link>
               <button className="btn ghost" onClick={share} aria-label="Share profile"><IconShare3 size={20} /></button>
             </>
           )}
         </div>
         {p.bio && <p className="bio">{p.bio}</p>}
+        {p.links?.length > 0 && (
+          <div className="profile-links">
+            {p.links.map((l, i) => {
+              const host = (() => { try { return new URL(l.url).hostname.replace(/^www\./, ''); } catch { return ''; } })();
+              const I = /instagram/.test(host) ? IconBrandInstagram : /tiktok/.test(host) ? IconBrandTiktok : /youtu/.test(host) ? IconBrandYoutube
+                : /facebook/.test(host) ? IconBrandFacebook : /(^|\.)x\.com|twitter/.test(host) ? IconBrandX : /pinterest/.test(host) ? IconBrandPinterest : /etsy/.test(host) ? IconBrandEtsy : IconLink;
+              return <a key={i} href={l.url} target="_blank" rel="noopener noreferrer nofollow"><I size={16} /><span>{l.label || host}</span></a>;
+            })}
+          </div>
+        )}
       </div>
       <div className="ptabs">
         <button className={tab === 'posts' ? 'on' : ''} onClick={() => setTab('posts')} aria-label="Posts"><IconGridDots size={24} /></button>

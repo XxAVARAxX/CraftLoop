@@ -2,6 +2,7 @@
 import { useRouter } from 'next/navigation';
 import { IconChevronLeft } from '@tabler/icons-react';
 import UserRow from '@/components/UserRow';
+import { SubPage } from '@/components/SettingsUI';
 import { toast } from '@/components/Toast';
 import { api, useFetch } from '@/lib/client';
 
@@ -14,15 +15,10 @@ export default function Blocked() {
     toast(`@${u.username} unblocked`);
   }
   return (
-    <div className="page">
-      <div className="page-head">
-        <button onClick={() => router.back()} aria-label="Back"><IconChevronLeft size={28} /></button>
-        <h1 className="small-title">Blocked accounts</h1>
-        <span style={{ width: 28 }} />
-      </div>
+    <SubPage title="Blocked accounts">
       {!data ? <div className="spinner" /> : data.length ? data.map(u => (
         <UserRow key={u.username} user={u} right={<button className="btn ghost" onClick={e => { e.preventDefault(); unblock(u); }}>Unblock</button>} />
       )) : <p className="muted center pad">You haven’t blocked anyone.</p>}
-    </div>
+    </SubPage>
   );
 }

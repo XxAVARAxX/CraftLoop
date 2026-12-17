@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { IconX, IconRefresh, IconPhoto, IconChevronLeft, IconCameraOff, IconBolt, IconBoltOff, IconClock, IconAspectRatio } from '@tabler/icons-react';
 import { useMe, loginUrl } from '@/lib/client';
+import { useT } from '@/lib/i18n';
 import Editor, { captureFrame } from '@/components/Editor';
 import { filterCss } from '@/lib/edit';
 import PostMedia from '@/components/PostMedia';
@@ -27,6 +28,7 @@ function pickMime() {
 export default function Upload() {
   const router = useRouter();
   const { user, loaded } = useMe();
+  const t = useT();
   const videoRef = useRef(null);
   const streamRef = useRef(null);
   const recRef = useRef(null);
@@ -525,7 +527,7 @@ export default function Upload() {
       {!camError && !recording && (
         <div className="cam-tools">
           <button onClick={flip} aria-label="Flip camera">
-            <IconRefresh size={26} /><span>Flip</span>
+            <IconRefresh size={26} /><span>{t('flip')}</span>
           </button>
           <button onClick={toggleFlash} aria-label={flash ? 'Flash on' : 'Flash off'} className={flash ? 'on' : ''}>
             {flash ? <IconBolt size={26} /> : <IconBoltOff size={26} />}<span>Flash</span>
@@ -566,7 +568,7 @@ export default function Upload() {
       )}
       <div className="cam-bottom">
         <button className="gallery" onClick={() => fileRef.current.click()} disabled={recording} aria-label="Open gallery">
-          <IconPhoto size={26} /><span>Gallery</span>
+          <IconPhoto size={26} /><span>{t('gallery')}</span>
         </button>
         <button className={`shutter ${mode} ${recording ? 'rec' : ''}`} onClick={onShutter} disabled={!!camError}
           aria-label={mode === 'photo' ? 'Take photo' : recording ? 'Stop recording' : 'Start recording'}>
@@ -576,8 +578,8 @@ export default function Upload() {
       </div>
       {!recording && (
         <div className="cam-modes">
-          <button className={mode === 'photo' ? 'on' : ''} onClick={() => setMode('photo')}>Photo</button>
-          <button className={mode === 'video' ? 'on' : ''} onClick={() => setMode('video')}>Video</button>
+          <button className={mode === 'photo' ? 'on' : ''} onClick={() => setMode('photo')}>{t('photo')}</button>
+          <button className={mode === 'video' ? 'on' : ''} onClick={() => setMode('video')}>{t('video')}</button>
         </div>
       )}
       {input}
