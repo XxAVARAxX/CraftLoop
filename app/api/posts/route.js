@@ -3,6 +3,7 @@ import { currentUser, json, needLogin } from '@/lib/auth';
 import { listPosts } from '@/lib/posts';
 import { saveUpload, kindOf, MAX_BYTES } from '@/lib/storage';
 import { cleanEdit } from '@/lib/edit';
+import { verifyMusic } from '@/lib/catalog';
 import { CATEGORY_IDS } from '@/lib/categories';
 
 export const dynamic = 'force-dynamic';
@@ -30,6 +31,7 @@ export async function POST(req) {
   const category = CATEGORY_IDS.has(cat) ? cat : null;
   let edit = {};
   try { edit = cleanEdit(JSON.parse(String(form.get('edit') || '{}'))); } catch {}
+  edit = await verifyMusic(edit);
   const thumb = form.get('thumb');
   const sound = form.get('sound');
   if (sound && typeof sound !== 'string' && (!sound.type?.startsWith('audio/') && !sound.type?.startsWith('video/') || sound.size > 20 * 1024 * 1024)) return json({ error: 'Sound must be an audio file up to 20 MB' }, 400);

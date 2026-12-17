@@ -2,6 +2,7 @@ import { sql } from '@/lib/db';
 import { currentUser, json, needLogin } from '@/lib/auth';
 import { deleteUpload, saveUpload } from '@/lib/storage';
 import { cleanEdit } from '@/lib/edit';
+import { verifyMusic } from '@/lib/catalog';
 
 export async function DELETE(req, { params }) {
   const me = await currentUser();
@@ -39,7 +40,7 @@ export async function PATCH(req, { params }) {
   }
   if (music) edit.music = music;
   if (original === 'false') edit.original = false; else if (original === 'true') delete edit.original;
-  const clean = cleanEdit(edit);
+  const clean = await verifyMusic(cleanEdit(edit));
   if (soundKey !== post.sound_key && post.sound_key) await deleteUpload(post.sound_key);
   const [row] = await sql`update posts set edit = ${JSON.stringify(clean)}::jsonb, sound_key = ${soundKey} where id = ${post.id} returning edit, sound_key`;
   return json(row);

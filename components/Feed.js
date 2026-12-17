@@ -134,7 +134,7 @@ function Slide({ post, update, muted, setMuted, onComments, onMore, me }) {
         <Link href={`/u/${post.username}`} className="user">@{post.username}</Link>
         {post.caption && <p className="caption">{post.caption.replace(/#[\w]+/g, '').trim()}</p>}
         {sid && (
-          <p className="music-tag"><Link href={`/sound/${encodeURIComponent(sid)}`}><IconMusic size={14} /> {info.title}{info.artist ? ` · ${info.artist}` : ''}</Link></p>
+          <p className="music-tag"><Link href={`/sound/${encodeURIComponent(sid)}`}><IconMusic size={14} /> {info.title}{info.artist ? ` · ${info.artist}` : ''}{info.license ? ` · ${info.license}` : ''}</Link></p>
         )}
         {post.tags?.length > 0 && (
           <p className="tags">{post.tags.map(t => <Link key={t} href={`/discover?tag=${t}`}>#{t} </Link>)}</p>

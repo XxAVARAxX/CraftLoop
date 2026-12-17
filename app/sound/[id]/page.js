@@ -44,6 +44,7 @@ export default function SoundPage({ params }) {
           {posts && <p className="muted small">{fmt(posts.length)} {posts.length === 1 ? 'post' : 'posts'}</p>}
         </div>
       </div>
+      {id.startsWith('ov:') && info && <p className="sound-license">“{info.title}” by {info.artist} · {info.license || 'Free licence'} · <a href={`https://openverse.org/audio/${id.slice(3)}`} target="_blank" rel="noreferrer">Source and licence</a></p>}
       {posts?.length > 0 && <div className="sound-actions">
         <button className="btn ghost" onClick={toggle}>{playing ? <IconPlayerPause size={18} /> : <IconPlayerPlay size={18} />} {playing ? 'Pause' : 'Play'}</button>
         <button className="btn" onClick={useSound}><IconVideo size={18} /> Use this sound</button>

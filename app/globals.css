@@ -444,3 +444,12 @@ h1 { font-size: 24px; } h2 { font-size: 18px; }
 .sound-actions { display: flex; gap: 10px; padding: 0 16px 16px; }
 .sound-actions .btn { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .cam-top .cam-sound { flex-direction: row; gap: 6px; font-size: 13px; background: rgba(0,0,0,.45); padding: 6px 12px; border-radius: 999px; max-width: 60vw; white-space: nowrap; overflow: hidden; }
+.mp-genres { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 8px; scrollbar-width: none; }
+.mp-genres::-webkit-scrollbar { display: none; }
+.mp-genres button { flex: none; padding: 7px 14px; border-radius: 999px; background: rgba(127,127,127,.18); font-size: 14px; font-weight: 600; }
+.mp-genres button.on { background: var(--grad); color: #fff; }
+.mp-cover .mp-note { position: absolute; }
+.mp-cover img { position: relative; z-index: 1; }
+.mp-play { z-index: 2; }
+.sound-license { font-size: 12px; padding: 0 16px 12px; opacity: .7; }
+.sound-license a { text-decoration: underline; }
