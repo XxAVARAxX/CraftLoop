@@ -18,7 +18,7 @@ export default function Settings() {
   async function share() {
     const url = `${location.origin}/u/${user.username}`;
     try {
-      if (navigator.share) await navigator.share({ title: `@${user.username} on Forge`, url });
+      if (navigator.share) await navigator.share({ title: `@${user.username} on Meko`, url });
       else { await navigator.clipboard.writeText(url); toast('Profile link copied'); }
     } catch {}
   }
@@ -57,7 +57,7 @@ export default function Settings() {
       <Group>
         <Row icon={IconLogout} label={t('logout')} onClick={logout} chevron={false} danger />
       </Group>
-      <p className="muted small center">Forge</p>
+      <p className="muted small center">Meko</p>
     </SubPage>
   );
 }

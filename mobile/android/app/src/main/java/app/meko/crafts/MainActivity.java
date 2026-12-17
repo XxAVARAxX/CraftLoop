@@ -1,4 +1,4 @@
-package app.forge.crafts;
+package app.meko.crafts;
 
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;

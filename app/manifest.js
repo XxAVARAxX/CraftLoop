@@ -1,7 +1,7 @@
 export default function manifest() {
   return {
-    name: 'Forge',
-    short_name: 'Forge',
+    name: 'Meko',
+    short_name: 'Meko',
     description: 'Short videos and photos of crafts and art. Share what you make.',
     id: '/',
     start_url: '/',

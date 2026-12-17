@@ -1,11 +1,11 @@
 import Legal from '@/components/Legal';
 
-export const metadata = { title: 'Community Guidelines · Forge' };
+export const metadata = { title: 'Community Guidelines · Meko' };
 
 export default function Guidelines() {
   return (
     <Legal title="Community Guidelines">
-      <p>Forge is a place to share things you make: crafts, art, DIY and handmade work. Keep it kind, creative and safe.</p>
+      <p>Meko is a place to share things you make: crafts, art, DIY and handmade work. Keep it kind, creative and safe.</p>
       <h2>Post your own work</h2>
       <ul>
         <li>Share crafts and art you made, or clearly credit the maker.</li>

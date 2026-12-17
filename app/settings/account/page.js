@@ -22,7 +22,7 @@ export default function Account() {
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.href = url; a.download = `forge-data-${user.username}.json`; a.click();
+      a.href = url; a.download = `meko-data-${user.username}.json`; a.click();
       setTimeout(() => URL.revokeObjectURL(url), 5000);
       toast('Your data is downloading');
     } catch { toast('Download failed. Try again.'); }

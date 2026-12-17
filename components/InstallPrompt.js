@@ -28,10 +28,10 @@ export default function InstallPrompt() {
 
   if (!show || path !== '/') return null;
   return (
-    <div className="install" role="dialog" aria-label="Install Forge">
+    <div className="install" role="dialog" aria-label="Install Meko">
       <img src="/icon-192.png" alt="" />
       <div style={{ flex: 1 }}>
-        <b>Get the Forge app</b>
+        <b>Get the Meko app</b>
         {show === 'ios'
           ? <p>Tap <IconShare2 size={15} /> Share, then <IconSquarePlus size={15} /> Add to Home Screen.</p>
           : <p>Install it on your phone for full screen.</p>}

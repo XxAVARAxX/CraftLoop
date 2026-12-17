@@ -1,5 +1,5 @@
 {
-  "name": "forge-mobile",
+  "name": "meko-mobile",
   "private": true,
   "scripts": {
     "sync": "cap sync",

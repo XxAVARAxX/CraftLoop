@@ -1,6 +1,6 @@
 {
-  "appId": "app.forge.crafts",
-  "appName": "Forge",
+  "appId": "app.meko.crafts",
+  "appName": "Meko",
   "webDir": "www",
   "server": {
     "url": "https://craftloop-mqcv.onrender.com",

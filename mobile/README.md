@@ -1,8 +1,8 @@
-# Forge iPhone and Android apps
+# Meko iPhone and Android apps
 
-These are native app shells (Capacitor) that open the live Forge site, with camera, microphone and photo permissions set up.
+These are native app shells (Capacitor) that open the live Meko site, with camera, microphone and photo permissions set up.
 
-- App ID: `app.forge.crafts`
+- App ID: `app.meko.crafts`
 - Live site: https://craftloop-mqcv.onrender.com (change `server.url` in `capacitor.config.json` when you add a domain)
 
 ## Build

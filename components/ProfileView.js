@@ -49,7 +49,7 @@ export default function ProfileView({ username, self }) {
   async function share() {
     const url = `${location.origin}/u/${username}`;
     try {
-      if (navigator.share) await navigator.share({ title: `@${username} on Forge`, url });
+      if (navigator.share) await navigator.share({ title: `@${username} on Meko`, url });
       else { await navigator.clipboard.writeText(url); toast('Profile link copied'); }
     } catch {}
   }

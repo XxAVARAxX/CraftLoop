@@ -1,4 +1,4 @@
-name: Keep Forge awake
+name: Keep Meko awake
 on:
   schedule:
     - cron: '*/10 * * * *'

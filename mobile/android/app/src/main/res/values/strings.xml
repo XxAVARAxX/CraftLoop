@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Forge</string>
-    <string name="title_activity_main">Forge</string>
-    <string name="package_name">app.forge.crafts</string>
-    <string name="custom_url_scheme">app.forge.crafts</string>
+    <string name="app_name">Meko</string>
+    <string name="title_activity_main">Meko</string>
+    <string name="package_name">app.meko.crafts</string>
+    <string name="custom_url_scheme">app.meko.crafts</string>
 </resources>

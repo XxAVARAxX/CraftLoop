@@ -3,7 +3,7 @@ import { currentUser, json, needLogin } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
-// GDPR data copy: everything Forge stores about the signed-in person, as JSON.
+// GDPR data copy: everything Meko stores about the signed-in person, as JSON.
 export async function GET() {
   const me = await currentUser();
   if (!me) return needLogin();
@@ -23,6 +23,6 @@ export async function GET() {
       where m.sender_id = ${me.id} or m.recipient_id = ${me.id} order by m.created_at`,
   };
   return new Response(JSON.stringify(data, null, 2), {
-    headers: { 'Content-Type': 'application/json', 'Content-Disposition': `attachment; filename="forge-data-${me.username}.json"` },
+    headers: { 'Content-Type': 'application/json', 'Content-Disposition': `attachment; filename="meko-data-${me.username}.json"` },
   });
 }

@@ -1,13 +1,13 @@
 import Legal from '@/components/Legal';
 
-export const metadata = { title: 'Privacy Policy · Forge' };
+export const metadata = { title: 'Privacy Policy · Meko' };
 
 export default function Privacy() {
   return (
     <Legal title="Privacy Policy">
-      <p>This policy explains what data Forge collects and why. We follow the EU General Data Protection Regulation (GDPR).</p>
+      <p>This policy explains what data Meko collects and why. We follow the EU General Data Protection Regulation (GDPR).</p>
       <h2>Who is responsible</h2>
-      <p className="note">Ryadh Ben Amor (Forge), Aachen, Germany<br />Email: <a href="mailto:ryadh.benamor@gmail.com">ryadh.benamor@gmail.com</a><br />Phone: <a href="tel:+4917624609121">+49 176 24609121</a></p>
+      <p className="note">Ryadh Ben Amor (Meko), Aachen, Germany<br />Email: <a href="mailto:ryadh.benamor@gmail.com">ryadh.benamor@gmail.com</a><br />Phone: <a href="tel:+4917624609121">+49 176 24609121</a></p>
       <h2>What we collect</h2>
       <ul>
         <li><b>Account:</b> email, username, name, password (stored only as a secure hash), bio and profile photo.</li>
@@ -19,7 +19,7 @@ export default function Privacy() {
       <h2>Why we use it</h2>
       <ul>
         <li>To run your account and show your posts (contract, Art. 6(1)(b) GDPR).</li>
-        <li>To keep Forge safe, handle reports and prevent abuse (legitimate interest, Art. 6(1)(f) GDPR).</li>
+        <li>To keep Meko safe, handle reports and prevent abuse (legitimate interest, Art. 6(1)(f) GDPR).</li>
       </ul>
       <p>No ads, no tracking cookies, and we don’t sell your data.</p>
       <h2>Where it is stored</h2>
@@ -29,7 +29,7 @@ export default function Privacy() {
       <h2>Your rights</h2>
       <p>You can access, correct, download or delete your data, object to processing, and complain to a data protection authority. You can edit your profile and delete your account in Settings. For anything else, contact us.</p>
       <h2>Children</h2>
-      <p>Forge is for people aged 16 and over.</p>
+      <p>Meko is for people aged 16 and over.</p>
     </Legal>
   );
 }
